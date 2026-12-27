@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080e15">
+<title>Starbase approach · Starship Fleet Tracker</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{color-scheme:dark;--ink:#edf5fd;--dim:#abbed0;--aqua:#64e5e6;--orange:#ffac77;--gps:#f1f6ff;--edge:#253748;--surface:#0e1925;--mono:ui-monospace,'SFMono-Regular',Consolas,monospace;font:16px/1.5 'Segoe UI',system-ui,sans-serif;color:var(--ink);background:#080e15}
+*{box-sizing:border-box}body,h1,h2,p,dl,dd{margin:0}a{color:var(--dim);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px;color:white}
+button,select{font:inherit;font-weight:600;font-size:13px;line-height:1.2;color:inherit;background:#12202e;border:1px solid #304456;border-radius:7px;padding:8px 12px;min-height:37px;cursor:pointer}
+button:hover,select:hover{border-color:#608098;background:#1b3042}button:disabled{opacity:.36;cursor:default}
+:focus-visible{outline:2px solid var(--aqua);outline-offset:4px}
+.wrap{width:min(94%,1440px);margin:auto}
+header{border-bottom:1px solid #1f2d3b;background:#0a1019}
+nav,.brand,.intro,.controls,.series,.steps,.presets,.heading,.spread,.key{display:flex;align-items:center}
+nav{min-height:63px;gap:24px;font-size:14px}
+.brand{margin-right:auto;font-weight:720;font-size:16px;letter-spacing:.075em;gap:10px;color:var(--ink);white-space:nowrap}
+.brand span span{font-weight:440;color:var(--aqua)}.brand svg{width:26px;height:34px}.brand:hover{text-decoration:none}
+.intro{justify-content:space-between;gap:14px;padding:23px 0 20px;flex-wrap:wrap}
+h1{font-weight:600;font-size:clamp(25px,2.5vw,36px);line-height:1.16;letter-spacing:-.035em}
+.intro p{font-size:15px;color:var(--dim);margin-top:5px}
+.presets{background:#060b11;border:1px solid var(--edge);padding:4px;gap:2px;border-radius:10px}
+.presets button{background:none;color:var(--dim);border-color:transparent;font-weight:600;font-size:14px;padding:8px 15px}
+.presets button:hover{color:white}.presets button[aria-pressed=true]{background:#14343e;border-color:#315862;color:var(--aqua)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(294px,25%);gap:14px}
+.panel{overflow:hidden;background:var(--surface);border:1px solid var(--edge);border-radius:13px}
+.figure{display:flex;flex-direction:column}
+.series{min-height:56px;padding:8px 16px;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--edge)}
+.series button{display:flex;align-items:center;gap:8px;font-weight:550;background:transparent;border-color:transparent;color:var(--ink);font-size:14px;padding:7px 10px}
+.series button[aria-pressed=false]{opacity:.5;text-decoration:line-through}.series button:hover{background:#182838}
+.swatch{position:relative;display:inline-block;width:24px;flex:none;border-top:3px solid var(--color)}
+.gps{--color:var(--gps)}.old{--color:var(--orange)}.new{--color:var(--aqua)}
+.old .swatch{border-top-style:dashed}.gps .swatch{border-top-width:1.5px}
+.gps .swatch:after{content:"";width:5px;height:5px;border-radius:50%;background:#10212e;border:1.5px solid var(--color);position:absolute;left:50%;top:-1px;transform:translate(-50%,-50%)}
+.plot{background:#081728;min-height:clamp(352px,49vh,660px);position:relative;flex:auto}
+canvas{display:block;width:100%;height:100%}#map{position:absolute;inset:0;cursor:crosshair;touch-action:pan-y}
+.player{padding:16px 21px 14px;background:#0b1520;border-top:1px solid var(--edge)}
+.controls{gap:18px}.steps{gap:6px}.steps button{display:grid;place-items:center;min-width:37px;padding:7px;font-size:18px}
+#play{color:#071b22;background:var(--aqua);border-color:transparent;min-width:41px}
+#play:hover{background:#a4ffff}#play svg{width:18px;height:18px;fill:currentColor}
+#play[aria-pressed=true] .start,#play[aria-pressed=false] .pause{display:none}
+#rate{padding-left:8px;padding-right:2px;font:13px var(--mono)}
+.scrub{flex:1;min-width:0}.scale,.key,.tag,dt,.status{font:12px/1.4 var(--mono);color:var(--dim)}
+.scale{display:flex;justify-content:space-between;margin-top:6px}
+#seek{display:block;width:100%;margin:0;height:26px;accent-color:var(--aqua);cursor:pointer}
+#coverage{height:6px;border-radius:2px;overflow:hidden}
+.key{justify-content:center;gap:18px;flex-wrap:wrap;margin-top:12px;font:12px/1.4 'Segoe UI',system-ui,sans-serif}
+.key span:before{content:'';background:var(--key);display:inline-block;vertical-align:2px;border-radius:1px;height:5px;width:15px;margin-right:6px}
+aside{padding:23px;display:flex;flex-direction:column;gap:21px}.tag,dt{text-transform:uppercase;letter-spacing:.09em;font-weight:600}
+.heading,.spread{justify-content:space-between;gap:10px}
+#clock{display:block;font:500 clamp(26px,2.1vw,34px)/1.3 var(--mono);margin-top:7px;letter-spacing:-.045em}
+.status{margin-top:6px;color:var(--aqua);font-size:13px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:14px}dd{font:500 clamp(17px,1.37vw,22px)/1.35 var(--mono);margin-top:5px;white-space:nowrap;letter-spacing:-.04em}
+.compare{margin-top:20px;padding-top:16px;border-top:1px solid var(--edge)}
+.compare dl{margin-top:12px}.compare dd{color:var(--color);font-size:15px}
+.group{border-top:1px solid var(--edge);padding-top:20px}
+h2{font-size:16px;font-weight:600;line-height:1.4;letter-spacing:-.01em}
+.spread{font-size:14px;margin-top:16px;color:var(--color)}.spread span{display:flex;gap:9px;align-items:center}
+.spread output{font:500 15px var(--mono);white-space:nowrap}
+.small,.note,.source{color:var(--dim);font-size:13px;line-height:1.55}.small{margin-top:15px}.note{padding-left:13px;border-left:2px solid #607991;margin-top:auto}.note b{font-weight:600;color:var(--ink)}
+.source{padding:15px 4px 35px}.source summary{cursor:pointer;font-size:14px;color:#c0d1df;width:fit-content}.source p{max-width:970px;margin-top:10px}.source a{color:var(--aqua)}
+@media(max-width:1090px){.layout{grid-template-columns:minmax(0,1fr) 275px}aside{padding:18px;gap:17px}.series{padding:6px 8px;gap:0}.series button{font-size:13px;padding-inline:7px}.series .swatch{width:19px}.player{padding:12px}.controls{gap:10px}.key{gap:12px}}
+@media(max-width:920px){.layout{grid-template-columns:1fr}.plot{min-height:clamp(315px,47vh,480px)}aside{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}.group{grid-row:1/3;grid-column:2;padding:0;border:0}.note{grid-column:1/-1}.intro{padding-block:18px 14px}.presets{width:auto}.presets button{min-height:34px;font-size:13px;padding-inline:12px}.series{justify-content:center}.series button{padding-inline:12px}}
+@media(max-width:600px){.wrap{width:calc(100% - 24px)}nav{gap:14px;font-size:13px;min-height:54px}.brand{font-size:13px;gap:5px}.brand svg{width:22px;height:28px}.intro{gap:12px}.intro p{font-size:14px}.presets{width:100%}.presets button{flex:1;padding:6px 3px}.series{padding:5px 2px;justify-content:space-evenly;min-height:47px}.series button{font-size:12px;padding:4px;gap:5px}.series .swatch{width:15px}.plot{min-height:clamp(303px,44svh,435px)}.controls{flex-wrap:wrap;justify-content:space-between;gap:7px}.scrub{order:-1;flex-basis:100%}.key{justify-content:flex-start;gap:7px 13px;margin-top:10px}.scale{font-size:11px}.steps button{min-width:40px}.layout{gap:10px}aside{padding:16px;display:flex;gap:16px}.group{padding-top:13px;border-top:1px solid var(--edge)}.spread{margin-top:11px}.small{margin-top:11px}.note{margin:0}#clock{font-size:23px}.time{display:grid;grid-template-columns:1fr auto;align-items:end}.time .tag{grid-column:1/-1}.status{font-size:12px;margin-bottom:4px}.tag,dt{font-size:11px}dd{font-size:19px}}
+@media(max-width:390px){.brand span span{display:none}.time{display:block}.series button{font-size:11px}.series .swatch{width:11px}}
+[hidden],body:not(.local) .local-only,body.local .archive-only,body.local .gps{display:none!important}
+#flightPicker{display:flex;align-items:center;gap:9px;color:var(--dim);font-size:13px;margin-left:auto}#flightPicker select{color:var(--ink);max-width:100%}
+@media(max-width:920px){#flightPicker{margin:0}}
+@media(max-width:600px){#flightPicker{width:100%}#flightPicker select{flex:1;min-width:0}}
+</style>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Tracker">
+<a href="/" class="brand"><svg viewBox="0 0 35 40" aria-hidden="true"><path fill="#eef6ff" d="M17 0c-1 1-5 6-5 11v11l-5 7v5l5-2h10l5 2v-5l-5-7V11c0-5-4-10-5-11Z"/><path fill="#0a1621" d="M17 4v26h3V12q0-6-3-8"/><path stroke="#69e8ec" stroke-width="2" d="M14 35v2m3-2v5m3-5v2"/></svg><span>STARSHIP<span> FLEET</span></span></a>
+<a href="/">Flight console</a><a id="archiveLink" href="/archive?flight=16">Flight archive</a>
+</nav></header>
+<main class="wrap">
+<div class="intro">
+<div><h1 id="title">Starbase approach</h1><p id="subtitle">Flight 16 ground tracks compared with Flight 15 GPS</p></div>
+<label id="flightPicker" hidden>Flight<select id="flight"><option value="16">F16 vs F15 GPS</option></select></label>
+<div class="presets" role="group" aria-label="Map extent">
+<button data-view="0" aria-pressed="false">Full track</button><button data-view="1" aria-pressed="true">Turn</button><button data-view="2" aria-pressed="false">Final descent</button>
+</div>
+</div>
+<div class="layout">
+<section class="figure panel" aria-label="Approach map and playback">
+<div class="series" role="group" aria-label="Toggle ground tracks">
+<button class="gps" data-layer="gps" aria-pressed="true"><i class="swatch"></i>F15 GPS</button>
+<button class="old" data-layer="old" aria-pressed="true"><i class="swatch"></i><span class="archive-only">F16 v2.0.0</span><span class="local-only">Webcast globe</span></button>
+<button class="new" data-layer="new" aria-pressed="true"><i class="swatch"></i><span class="archive-only">F16 v2.1.0</span><span class="local-only">Modeled</span></button>
+</div>
+<div class="plot"><canvas id="map" aria-label="North-up ground tracks with the Starbase tower marked. Click near either Flight 16 track to seek."></canvas></div>
+<div class="player">
+<div class="controls">
+<div class="steps">
+<button id="back" aria-label="Previous second" title="Previous second">−</button>
+<button id="play" aria-label="Play replay" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="start" d="M4 2l13 8-13 8z"/><path class="pause" d="M4 2h4v16H4zM12 2h4v16h-4z"/></svg></button>
+<button id="next" aria-label="Next second" title="Next second">+</button>
+</div>
+<div class="scrub">
+<input type="range" id="seek" aria-label="Flight 16 mission elapsed time">
+<canvas id="coverage" aria-label="Archive coverage by Flight 16 mission second"></canvas>
+<div class="scale"><span id="from"></span><span id="to"></span></div>
+</div>
+<select id="rate" aria-label="Playback speed"><option>1×</option><option>4×</option><option selected>12×</option><option>30×</option></select>
+</div>
+<div class="key"><span style="--key:#55bebe"><b id="keyMap" style="font-weight:inherit">Globe and gauges</b></span><span style="--key:#859ab4"><b id="keyNoMap" style="font-weight:inherit">Gauges only</b></span><span style="--key:#ffad79">Missing second</span></div>
+</div>
+</section>
+<aside class="panel">
+<div class="time"><div class="tag" id="mission">Flight 16 · Mission time</div><output id="clock"></output><div class="status" id="status"></div></div>
+<dl><div><dt>Altitude</dt><dd id="alt"></dd></div><div><dt>Speed</dt><dd id="speed"></dd></div></dl>
+<section class="group" aria-labelledby="distance">
+<h2 id="distance">Distance to tower</h2>
+<div class="spread gps"><span><i class="swatch"></i>F15 GPS</span><output id="gpsRange"></output></div>
+<div class="spread old"><span><i class="swatch"></i><span class="archive-only">F16 v2.0.0</span><span class="local-only">Webcast globe</span></span><output id="oldRange"></output></div>
+<div class="spread new"><span><i class="swatch"></i><span class="archive-only">F16 v2.1.0</span><span class="local-only">Modeled</span></span><output id="newRange"></output></div>
+<p class="small local-only" id="origin"></p>
+<div class="archive-only compare">
+<h2>Separation from F15</h2>
+<dl><div class="old"><dt>v2.0.0</dt><dd id="oldDelta"></dd></div><div class="new"><dt>v2.1.0</dt><dd id="newDelta"></dd></div></dl>
+<p class="small">The white ring marks Flight 15 at the same altitude, interpolated between GPS fixes shown as dots.</p>
+</div>
+</section>
+<p class="note"><b id="limit"></b> <span class="archive-only">The catch is outside the archive. Both Flight 16 estimates use parts of Flight 15’s route. Agreement alone cannot establish accuracy.</span><span class="local-only">This view uses webcast estimates saved on this device. It assumes no landing target. The last point may be well before touchdown.</span></p>
+</aside>
+</div>
+<details class="source">
+<summary>How to read this comparison</summary>
+<p>Choose a map extent to change the replay window. Select a track in the legend to hide or restore it. Drag the time slider or click near a webcast line to inspect a second. The dimmer segments show the rest of the replay. Gaps mark missing data.</p>
+<p class="archive-only">This replay runs the return models on archived donor positions and gauges. It does not reprocess the original Flight 16 video. The strip below the slider shows when those inputs were available. Gauge-only intervals use the return model. Neither Flight 16 line is measured GPS. The reference comes from the original flight times and coordinates in the Flight 15 archive. Lines between its fixes are straight segments. Separation compares the horizontal positions of the two flights at matching altitude. It is independent of the direction to the tower.</p>
+<p class="archive-only">We checked 528 one-second intervals ending in the full track window, starting with the step into the first plotted point. In v2.0.0, 107 steps covered more horizontal distance than 1.25 times the total travel implied by the average speed over that second. In v2.1.0 the count fell to zero. This checks motion consistency. It cannot tell us how close the model was to the vehicle.</p>
+<p class="local-only">The orange trace shows positions read from the webcast globe. The cyan trace is the position displayed by the tracker. Missing positions break the trace. The origin is the last available modeled position, or the globe reading at that second if the model is unavailable. Grid labels and ranges use that origin and the same horizontal scale for east and north.</p>
+<p id="coverageInfo"></p>
+<p class="archive-only">The tower is the origin of an azimuthal equidistant projection. East and north use the same scale. Distances are horizontal, measured along a spherical Earth. Grid labels show distances north, south, east and west of the tower. The generalized Natural Earth coastline is hidden at the closest scale.</p>
+</details>
+</main>
+<script>
+'use strict';
+const data=__LANDING_DATA__;
+const $=id=>document.getElementById(id);
+const rad=Math.PI/180;
+let ss,cs,lon0,lat0;
+function originAt(lat,lon){
+ lat0=lat;lon0=lon;
+ ss=Math.sin(lat*rad);cs=Math.cos(lat*rad);
+}
+originAt(25.996882,-97.158027);
+function project(lat,lon){
+ if(!Number.isFinite(lat)||!Number.isFinite(lon))return null;
+ const p=lat*rad,d=(lon-lon0)*rad;
+ const e=Math.cos(p)*Math.sin(d),n=cs*Math.sin(p)-ss*Math.cos(p)*Math.cos(d);
+ const h=Math.hypot(e,n),k=h?6371*Math.atan2(h,ss*Math.sin(p)+cs*Math.cos(p)*Math.cos(d))/h:6371;
+ return [k*e,k*n];
+}
+const reference=data.gps.map(([t,h,lat,lon])=>({t,h,gps:project(lat,lon)}));
+const archive=data.track.map(([t,h,v,y,x,a,b,m])=>({t,h,v,old:project(y,x),new:project(a,b),map:!!m}));
+let local=false,gps=reference,track=archive,byTime,first,last,end,presets;
+const flights=new Map();
+const digits=n=>String(n).padStart(2,'0');
+const met=t=>'T+'+[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(digits).join(':');
+const altText=h=>Number.isFinite(h)?(h/1000).toFixed(1)+' km':'—';
+const km=p=>p?Math.hypot(...p).toLocaleString('en-US',{maximumFractionDigits:2})+' km':'—';
+// Recover unit vectors in the tower's frame so separation is the
+// great-circle distance between the markers, not a difference of ranges.
+function separation(a,b){
+ if(!a||!b)return '—';
+ function unit([x,y]){
+  const r=Math.hypot(x,y),k=r?Math.sin(r/6371)/r:0;
+  return [x*k,y*k,Math.cos(r/6371)];
+ }
+ const u=unit(a),v=unit(b);
+ const chord=Math.hypot(...u.map((x,i)=>x-v[i]));
+ return (12742*Math.asin(Math.min(1,chord/2))).toFixed(2)+' km';
+}
+function match(h){
+ if(!Number.isFinite(h))return null;
+ for(let i=1;i<gps.length;i++){
+  const a=gps[i-1],b=gps[i];
+  if(!a.gps||!b.gps||h>a.h||h<b.h||a.h<=b.h||b.t-a.t>42)continue;
+  const f=(a.h-h)/(a.h-b.h);
+  return a.gps.map((x,j)=>x+f*(b.gps[j]-x));
+ }
+ return null;
+}
+const colors={gps:'#f1f6ff',old:'#ffac77',new:'#64e5e6'},layers={gps:true,old:true,new:true};
+const seek=$('seek'),canvas=$('map'),ctx=canvas.getContext('2d'),base=document.createElement('canvas');
+let view,t,start,rate=12,coast=[],shore=[],running=false,frame=0;
+let W,H,ratio,cx,cy,scale;
+const X=e=>cx+e*scale,Y=n=>cy-n*scale;
+function nice(n){const k=10**Math.floor(Math.log10(n));return [5,2,1].find(v=>v*k<=n)*k}
+function size(c,w,h){
+ c.width=Math.round(w*ratio);c.height=Math.round(h*ratio);
+ const g=c.getContext('2d');g.setTransform(ratio,0,0,ratio,0,0);return g;
+}
+function resize(){
+ W=canvas.clientWidth;H=canvas.clientHeight;
+ if(!W||!H)return;
+ ratio=Math.min(devicePixelRatio||1,3);
+ size(canvas,W,H);
+ const bg=size(base,W,H);
+ // Use the same scale on both axes. Keep all the F16 fixes and the
+ // corresponding F15 portion in view regardless of layer visibility.
+ const windowRows=track.filter(r=>r.t>=start);
+ const height=windowRows[0].h;
+ const pts=[[0,0],match(height),...gps.filter(r=>r.h<=height||view===0).map(r=>r.gps),...windowRows.flatMap(r=>[r.old,r.new])].filter(Boolean);
+ let l=0,r=0,b=0,u=0;
+ for(const [x,y] of pts){l=Math.min(l,x);r=Math.max(r,x);b=Math.min(b,y);u=Math.max(u,y)}
+ if(local){r=Math.max(-l,r);l=-r;u=Math.max(-b,u);b=-u}
+ scale=Math.min((W-84)/Math.max(1,r-l),(H-90)/Math.max(1,u-b));
+ cx=(W-(l+r)*scale)/2;cy=(H+(b+u)*scale)/2-7;
+ bg.fillStyle='#081929';bg.fillRect(0,0,W,H);
+ if(view!==2&&coast.length&&(!local||H/scale>50)){
+  bg.fillStyle='#152c39';bg.strokeStyle='#416473';bg.lineWidth=1;
+  for(const polygon of coast){
+   bg.beginPath();
+   for(const ring of polygon){
+    ring.forEach(([e,n],j)=>j?bg.lineTo(X(e),Y(n)):bg.moveTo(X(e),Y(n)));
+    bg.closePath();
+   }
+   bg.fill('evenodd');bg.stroke();
+  }
+ }
+ const span=nice(Math.min(W*.28,125)/scale),step=span*scale;
+ bg.strokeStyle='rgba(153,199,218,.105)';bg.beginPath();
+ for(let x=cx%step;x<W;x+=step){bg.moveTo(x,0);bg.lineTo(x,H)}
+ for(let y=cy%step;y<H;y+=step){bg.moveTo(0,y);bg.lineTo(W,y)}
+ bg.stroke();
+ bg.fillStyle='#839eaf';bg.font='11px monospace';
+ const axis=(i,a,b)=>+(Math.abs(i)*span).toPrecision(3)+' km '+(i<0?a:b);
+ for(let i=-Math.floor((H-cy)/step);i<=Math.floor(cy/step);i++){
+  const y=cy-i*step;
+  if(i&&y>14&&y<H-54)bg.fillText(axis(i,'S','N'),10,y-4);
+ }
+ bg.textAlign='center';
+ for(let i=-Math.floor(cx/step);i<=Math.floor((W-cx)/step);i++){
+  const x=cx+i*step;
+  if(i&&x>70&&x<W-66&&step>55)bg.fillText(axis(i,'W','E'),x,17);
+ }
+ bg.fillStyle='#a8c2d4';bg.font='600 11px monospace';bg.textAlign='center';bg.fillText('N',W-24,23);
+ bg.beginPath();bg.moveTo(W-24,30);bg.lineTo(W-30,48);bg.lineTo(W-24,44);bg.lineTo(W-18,48);bg.fill();
+ bg.strokeStyle='#c5dbea';bg.lineWidth=1.5;bg.beginPath();bg.moveTo(19,H-22);bg.lineTo(19,H-17);bg.lineTo(19+step,H-17);bg.lineTo(19+step,H-22);bg.stroke();
+ bg.textAlign='left';bg.fillText(span+' km',18,H-28);
+ const strip=$('coverage'),w=strip.clientWidth,bar=size(strip,w,6);
+ bar.fillStyle='#ffad79';bar.fillRect(0,0,w,6);
+ const dx=w/(end-start+1);
+ for(let i=start;i<=end;i++){
+  const row=byTime.get(i);
+  if(!row)continue;
+  bar.fillStyle=row.map?'#55bebe':'#859ab4';
+  const x=Math.round((i-start)*dx);
+  bar.fillRect(x,0,Math.round((i-start+1)*dx)-x,6);
+ }
+ draw();
+}
+function path(rows,key,limit,alpha){
+ ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=colors[key];
+ ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=key==='gps'?1.7:key==='old'?2.7:3;
+ if(key==='old')ctx.setLineDash([5,6]);
+ ctx.beginPath();let prev;
+ for(const row of rows){
+  if(row.t>limit)break;
+  if(key!=='gps'&&row.t<start)continue;
+  const p=row[key];
+  if(!p){prev=null;continue}
+  const x=X(p[0]),y=Y(p[1]);
+  if(prev&&row.t-prev.t<=(key==='gps'?42:1))ctx.lineTo(x,y);
+  else {ctx.moveTo(x,y);if(local)ctx.lineTo(x+.1,y)}
+  prev=row;
+ }
+ ctx.stroke();ctx.restore();
+}
+function dot(p,r,stroke,fill,width=1.5){
+ if(!p)return;
+ ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),r,0,2*Math.PI);ctx.fillStyle=fill;ctx.fill();
+ ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
+}
+function draw(){
+ if(!W)return;
+ ctx.drawImage(base,0,0,W,H);
+ const row=byTime.get(t),ref=match(row?.h);
+ if(layers.new){path(track,'new',end,.22);path(track,'new',t,1)}
+ if(layers.old){path(track,'old',end,.24);path(track,'old',t,1)}
+ if(layers.gps){
+  path(gps,'gps',Infinity,.85);
+  for(const r of gps)dot(r.gps,3,colors.gps,'#10202c');
+ }
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/4);
+ ctx.fillStyle='#ffdd8b';ctx.strokeStyle='#182124';ctx.lineWidth=2;ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);ctx.restore();
+ ctx.textAlign=cx>W-117?'right':'left';ctx.fillStyle='#ffe3a3';ctx.font='600 13px system-ui,sans-serif';
+ ctx.lineWidth=4;ctx.strokeStyle='#071625';
+ const lx=cx+(cx>W-117?-12:12),ly=cy+16;
+ const name=local?'Last point':'Starbase';
+ ctx.strokeText(name,lx,ly);ctx.fillText(name,lx,ly);
+ if(layers.gps)dot(ref,10,colors.gps,'transparent',1.8);
+ if(layers.old)dot(row?.old,6.5,colors.old,'#0a1320',2.5);
+ if(layers.new)dot(row?.new,4.5,'#081825',colors.new);
+}
+function setTime(value){
+ t=Math.max(start,Math.min(end,Math.round(value)));
+ const row=byTime.get(t);
+ seek.value=t;seek.setAttribute('aria-valuetext',met(t));
+ $('clock').textContent=met(t);
+ $('alt').textContent=altText(row?.h);
+ $('speed').textContent=Number.isFinite(row?.v)?Math.round(row.v).toLocaleString('en-US')+' m/s':'—';
+ const ref=match(row?.h);
+ $('gpsRange').textContent=km(ref);
+ $('oldDelta').textContent=separation(ref,row?.old);
+ $('newDelta').textContent=separation(ref,row?.new);
+ $('oldRange').textContent=km(row?.old);
+ $('newRange').textContent=km(row?.new);
+ $('status').textContent=!row?'Missing second':local?(row.map?(row.new?'Globe and model':'Globe only'):'Model only'):row.map?'Globe and gauges':'Gauges only';
+ $('status').style.color=!row?colors.old:row.map?colors.new:'#b8c8db';
+ $('back').disabled=t===start;$('next').disabled=t===end;
+ draw();
+}
+function pause(){
+ running=false;cancelAnimationFrame(frame);
+ $('play').setAttribute('aria-pressed','false');$('play').setAttribute('aria-label','Play replay');
+}
+function play(){
+ if(running){pause();return}
+ if(t===end)setTime(start);
+ running=true;
+ $('play').setAttribute('aria-pressed','true');$('play').setAttribute('aria-label','Pause replay');
+ let before=performance.now(),cursor=t;
+ function tick(now){
+  if(!running)return;
+  cursor+=Math.max(0,now-before)*rate/1000;before=now;
+  if(Math.floor(cursor)!==t)setTime(Math.floor(cursor));
+  if(t>=end)pause();else frame=requestAnimationFrame(tick);
+ }
+ frame=requestAnimationFrame(tick);
+}
+function extent(index){
+ pause();view=index;start=presets[index];
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.view===view)));
+ seek.min=start;seek.max=end;
+ $('from').textContent=met(start);$('to').textContent=met(end);
+ setTime(t);resize();
+}
+document.querySelectorAll('[data-layer]').forEach(b=>b.onclick=()=>{
+ const key=b.dataset.layer;
+ layers[key]=!layers[key];b.setAttribute('aria-pressed',String(layers[key]));draw();
+});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>extent(+b.dataset.view));
+$('play').onclick=play;$('rate').onchange=e=>rate=parseInt(e.target.value,10);
+$('back').onclick=()=>{pause();setTime(t-1)};$('next').onclick=()=>{pause();setTime(t+1)};
+seek.oninput=()=>{pause();setTime(+seek.value)};
+canvas.onclick=e=>{
+ let best=32,time=null;
+ for(const row of track)if(row.t>=start)for(const key of ['new','old']){
+  const p=layers[key]&&row[key];if(!p)continue;
+  const d=Math.hypot(X(p[0])-e.offsetX,Y(p[1])-e.offsetY);
+  if(d<best){best=d;time=row.t}
+ }
+ if(time!=null){pause();setTime(time)}
+};
+// Local captures stay in the viewer. Only the fixed F16 replay has
+// a GPS reference and an assumed destination.
+function switchFlight(id){
+ const records=flights.get(id);
+ local=!!records;
+ document.body.classList.toggle('local',local);
+ const title=local?'Flight '+id+' descent':'Starbase approach';
+ document.title=title+' · Starship Fleet Tracker';
+ $('title').textContent=title;
+ $('subtitle').textContent=local?'Webcast globe and modeled ground track on this device':'Flight 16 ground tracks compared with Flight 15 GPS';
+ $('flight').value=String(id);
+ $('archiveLink').href='/archive?flight='+id;
+ $('mission').textContent='Flight '+id+' · Mission time';
+ $('distance').textContent=local?'Distance to last point':'Distance to tower';
+ $('keyMap').textContent=local?'Globe available':'Globe and gauges';
+ $('keyNoMap').textContent=local?'Model only':'Gauges only';
+ seek.setAttribute('aria-label','Flight '+id+' mission elapsed time');
+ $('coverage').setAttribute('aria-label','Flight '+id+' data coverage by second');
+ canvas.setAttribute('aria-label','North-up ground tracks. Click near a webcast line to seek. '+(local?'The last available point is marked.':'The Starbase tower is marked.'));
+ const origin=local?(records.at(-1).display||records.at(-1).fix):{lat:25.996882,lon:-97.158027};
+ originAt(origin.lat,origin.lon);
+ if(local)$('origin').textContent='The gold diamond marks the last '+(records.at(-1).display?'modeled position':'globe reading')+' at '+origin.lat.toFixed(4)+'°, '+origin.lon.toFixed(4)+'°. Coordinates are estimates.';
+ gps=local?[]:reference;
+ track=local?records.map(r=>({t:r.t,h:r.h,v:r.v,old:project(r.fix?.lat,r.fix?.lon),
+   new:project(r.display?.lat,r.display?.lon),map:!!r.fix})):archive;
+ byTime=new Map(track.map(r=>[r.t,r]));
+ first=track[0].t;last=track.at(-1);end=last.t;
+ const tail=n=>track.find(r=>r.t>=end-n&&r.t<end)?.t??first;
+ presets=local?[first,tail(120),tail(30)]:[first,track.find(r=>r.h<=34000)?.t??first,track.find(r=>r.h<=17500)?.t??first];
+ document.querySelectorAll('[data-view]').forEach(b=>{
+  const i=+b.dataset.view;
+  b.textContent=(local?['Full track','Last 2 min','Last 30 s']:['Full track','Turn','Final descent'])[i];
+  b.hidden=local&&presets.indexOf(presets[i])!==i;
+ });
+ document.querySelectorAll('[data-layer]').forEach(b=>{
+  const k=b.dataset.layer;
+  layers[k]=!local||k!=='gps'&&track.some(r=>r[k]);
+  b.disabled=!layers[k];b.setAttribute('aria-pressed',String(layers[k]));
+ });
+ $('limit').textContent='Flight '+id+' coverage ends at '+altText(last.h)+'.';
+ const maps=track.filter(r=>r.map).length;
+ $('coverageInfo').textContent=track.length+(local?' saved':' archived')+' Flight '+id+' seconds from '+met(first)+' to '+met(end)+', including '+maps+' with globe positions. Missing seconds total '+(end-first+1-track.length)+'.'+(local?'':' The Flight 15 reference has '+gps.length+' GPS fixes.');
+ t=local?end:track.find(r=>r.h<=24000&&r.old&&r.new)?.t??end;
+ projectCoast();extent(local?0:1);
+}
+$('flight').onchange=e=>switchFlight(+e.target.value);
+switchFlight(16);
+new ResizeObserver(resize).observe(canvas.parentElement);
+window.addEventListener('resize',resize);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+// Clip before projecting, so the far side of a large land polygon cannot
+// cross the local map at the projection's antipode.
+function clip(points,k,min,sign){
+ let a=points.at(-1),out=[];
+ for(const b of points){
+  const inside=(b[k]-min)*sign>=0;
+  if(inside!==((a[k]-min)*sign>=0)){
+   const u=(min-a[k])/(b[k]-a[k]);
+   out.push([a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1])]);
+  }
+  if(inside)out.push(b);
+  a=b;
+ }
+ return out;
+}
+function projectCoast(){
+ coast=[];
+ if(!shore.length)return;
+ const bounds=local?[[0,lon0-44,1],[0,lon0+44,-1],[1,lat0-35,1],[1,lat0+35,-1]]:
+  [[0,-140,1],[0,-65,-1],[1,-5,1],[1,60,-1]];
+ const copies=lon0>136?[0,360]:lon0< -136?[0,-360]:[0];
+ for(const shift of copies)for(const poly of shore){
+  const rings=[];
+  for(const original of poly){
+   let ring=shift?original.map(([x,y])=>[x+shift,y]):original;
+   for(const [k,min,sign] of bounds)ring=clip(ring,k,min,sign);
+   if(ring.length>2)rings.push(ring.map(([lon,lat])=>project(lat,lon)));
+  }
+  if(rings.length)coast.push(rings);
+ }
+}
+fetch('/earth-land.json').then(r=>r.json()).then(land=>{
+ shore=land.coordinates;
+ projectCoast();resize();
+}).catch(()=>{ $('coverageInfo').textContent+=' Coastline unavailable. The track data are still shown.' });
+
+// Do not create or upgrade the tracker's database from the viewer.
+function pointRecord(p){
+ return Number.isFinite(p?.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p.lon)&&Math.abs(p.lon)<=180?
+  {lat:p.lat,lon:p.lon}:null;
+}
+function collect(groups,entry){
+ const {id,t,r}=entry||{};
+ if(!Number.isSafeInteger(id)||id<=0||id===15||id===16||!Number.isInteger(t)||t<0||t>=86400||
+    r?.descent!==true||!Number.isFinite(r.alt)||r.alt<0||r.alt>65000)return;
+ const fix=pointRecord(r.fix),display=pointRecord(r.display);
+ if(!fix&&!display)return;
+ if(!groups.has(id))groups.set(id,new Map());
+ groups.get(id).set(t,{t,h:r.alt,v:r.speed,fix,display});
+}
+function offer(groups){
+ for(const id of [...groups.keys()].sort((a,b)=>a-b)){
+  const group=groups.get(id);
+  if(group.size<2)continue;
+  flights.set(id,[...group.values()].sort((a,b)=>a.t-b.t));
+  $('flight').add(new Option('F'+id+' · On this device',String(id)));
+ }
+ if(!flights.size)return;
+ $('flightPicker').hidden=false;
+ const desired=Number(new URLSearchParams(location.search).get('flight'));
+ if(flights.has(desired))switchFlight(desired);
+}
+function readLocal(){
+ const request=indexedDB.open('starship-webcast');
+ request.onupgradeneeded=()=>request.transaction.abort();
+ request.onerror=e=>e.preventDefault();
+ request.onsuccess=()=>{
+  const db=request.result;
+  try{
+   if(!db.objectStoreNames.contains('seconds'))return;
+   const tx=db.transaction('seconds','readonly'),store=tx.objectStore('seconds');
+   const groups=new Map(),cursor=store.openCursor();
+   cursor.onsuccess=()=>{
+    const c=cursor.result;
+    if(!c)return;
+    // Skip the two potentially large historical missions by compound key.
+    if(Array.isArray(c.key)&&(c.key[0]===15||c.key[0]===16)){c.continue([17]);return}
+    collect(groups,c.value);c.continue();
+   };
+   tx.oncomplete=()=>offer(groups);
+  }catch{/* A storage failure leaves the embedded replay unchanged. */}finally{db.close()}
+ };
+}
+try{readLocal()}catch{/* Storage disabled. The built-in replay is always available. */}
+</script>
+</body>
+</html>

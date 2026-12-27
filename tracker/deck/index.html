@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080e16">
+<title>Starship Fleet Tracker · Flight console</title>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+<link rel="preload" href="/earth-base.jpg" as="image" crossorigin="anonymous" referrerpolicy="no-referrer">
+<style>__STYLE__</style>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 35 40" aria-hidden="true"><path fill="#eef6ff" d="M17 0c-1 1-5 6-5 11v11l-5 7v5l5-2h10l5 2v-5l-5-7V11c0-5-4-10-5-11Z"/><path fill="#0a1621" d="M17 4v26h3V12q0-6-3-8"/><path stroke="#69e8ec" stroke-width="2" d="M14 35v2m3-2v5m3-5v2"/></svg><span>STARSHIP<span> FLEET</span></span></div>
+  <nav aria-label="Views"><button data-tab="flight" class="on">Flight</button><button data-tab="vehicle">Vehicle</button><button data-tab="webcast">Webcast</button><button id="openDesk" aria-haspopup="dialog">Dashboard</button></nav>
+  <div class="headtools"><span id="utc">Local time</span><button class="icon" title="Data and settings" id="options" data-icon="settings"></button></div>
+</header>
+<main>
+ <div class="flightbar">
+   <div class="modes" role="group" aria-label="Flight source">
+    <button id="linkedMode" hidden class="selected">Webcast linked</button>
+    <button id="syncPast" aria-pressed="false" hidden>Sync with past flights</button>
+    <button id="liveMode" class="selected">Live feed</button>
+    <button id="castMode" hidden>Webcast track</button>
+    <div id="replayPicker">
+     <button id="replayToggle" type="button" aria-controls="replayMenu" aria-expanded="false">Replay past flight<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg></button>
+     <div id="replayMenu" role="group" aria-label="Past flights" hidden>
+      <div class="sourceGroup" role="group" aria-label="Recorded flights">
+       <button id="replayMode">Flight 15<span id="flight15Sources">GPS + webcast</span></button>
+       <div id="recordingList"></div>
+       <p id="recordingStatus" role="status" hidden></p>
+      </div>
+     </div>
+    </div>
+   </div>
+   <button id="watchOpen" aria-expanded="false" aria-controls="watch" title="Find passes from your location">Sky view</button><button id="observerHome" class="icon" title="Center on observing location" aria-label="Center on observing location" data-icon="pin" hidden></button><div id="fresh" role="status">Standby</div>
+   <div class="countdown"><span id="missionName">SpaceX</span><button id="mission" title="Mission timeline">Next Launch TBD</button></div>
+ </div>
+ <div id="replayNotice" role="status" hidden><span id="replayMessage"></span><button id="retryReplay" hidden>Retry</button><button id="cancelReplay">Cancel</button></div>
+ <div class="layout" id="layout" data-view="flight">
+   <section class="map" id="mapPanel">
+     <canvas tabindex="0" id="world" aria-label="Earth. Drag or hold WASD to pan. Shift + WASD tilts and rotates. Shift-drag or right-drag to tilt and rotate around the surface. Scroll or pinch to zoom. Twist two fingers to turn, or slide both fingers up to tilt. Double-click or press Home to follow."></canvas>
+     <button id="starbasePin" aria-label="Launch site" title="Center on launch site" hidden><span>Launch site</span></button>
+     <div id="observerPin" hidden><span>Observer</span></div>
+     <div class="mapinfo"><span class="over" id="mapTitle">STARSHIP</span><h1 id="mapName">Next Launch TBD</h1><div id="location"></div><div id="skyMapName"></div><div id="skyMapDetails"></div><div id="flightStatus"><div id="visibilityRange"></div><div id="solarState" hidden></div><div id="orbitCount" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle id="orbitProgress" cx="12" cy="12" r="9" pathLength="100"/></svg><span id="orbitText"></span></div></div><div id="padClock"></div></div>
+     <div id="globeActions">
+      <button id="cameraTools" class="icon" aria-label="Camera controls" title="Camera controls" aria-controls="cameraRow" aria-expanded="false" data-icon="camera"></button>
+      <button id="hudToggle" aria-pressed="true" aria-controls="viewer readout" title="Hide instruments">HUD</button>
+      <button id="globeFull" class="icon" data-icon="expand" title="Fullscreen globe" aria-pressed="false"></button>
+     </div>
+     <div id="hudPlayback"></div>
+     <div id="hudRibbon">
+      <span id="engineReadout" hidden title="White means lit, dark means unlit, red means a failed relight, and dashed means unreadable. Propellant is estimated from the webcast arc. Its calibration to tank mass is unknown."></span>
+      <div id="hudStages"></div>
+      <div id="hudCenter">
+       <svg id="hudArc" viewBox="0 0 520 44" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 42Q260 -30 520 42"/><path d="M0 42Q130 6 260 6"/>
+       </svg>
+       <div id="hudEvents"></div>
+       <div id="hudTime"></div>
+       <div id="hudFlight"></div>
+      </div>
+      <button id="hudGauges" type="button" aria-expanded="false" aria-controls="hudAngles hudRates hudSource" title="Show telemetry details">
+       <span class="hudPair" id="hudAngles"><span>Heading<b id="hudHeading"></b></span><span>Flight path<b id="hudPath"></b></span></span>
+       <span class="hudPair" id="hudRates"><span><span id="hudRateLabel">Speed change</span><b id="hudRate"></b></span><span>Vertical rate<b id="hudVertical"></b></span></span>
+       <span class="dial">
+       <svg viewBox="0 0 140 110" aria-hidden="true">
+        <path class="dialTrack" d="M11.98 103.5 A67 67 0 1 1 128.02 103.5"/>
+        <path id="hudSpeedArc" class="dialArc" d="M11.98 103.5 A67 67 0 1 1 128.02 103.5" pathLength="100" stroke-dasharray="0 100"/>
+        <path class="dialEnds" d="M11.98 103.5l6.06 -3.5M128.02 103.5l-6.06 -3.5"/>
+       </svg>
+       <span class="dialLabel">Speed</span><strong id="hudSpeedValue">N/A</strong><span id="hudSpeedUnit">km/h</span></span><span class="dial">
+       <svg viewBox="0 0 140 110" aria-hidden="true">
+        <path class="dialTrack" d="M11.98 103.5 A67 67 0 1 1 128.02 103.5"/>
+        <path id="hudAltitudeArc" class="dialArc" d="M11.98 103.5 A67 67 0 1 1 128.02 103.5" pathLength="100" stroke-dasharray="0 100"/>
+        <path class="dialEnds" d="M11.98 103.5l6.06 -3.5M128.02 103.5l-6.06 -3.5"/>
+       </svg>
+       <span class="dialLabel">Altitude</span><strong id="hudAltitudeValue">N/A</strong><span id="hudAltitudeUnit">km</span></span>
+       <span id="hudSource"></span>
+      </button>
+     </div>
+     <div class="zoom" id="cameraRow" role="group" aria-label="Map controls"><button id="autoCam" class="icon" aria-pressed="true" title="Toggle 3D tilt">3D</button><button id="orbitDrag" class="icon" aria-pressed="false" title="Tilt and rotate · Shift or right-drag" data-icon="turn"></button><button id="zoomIn" class="icon" title="Zoom in" data-icon="plus"></button><button id="zoomOut" class="icon" title="Zoom out" data-icon="minus"></button><button id="starbaseHome" class="icon" title="Center on launch site" data-icon="pin" hidden></button><button id="focus" class="icon" title="Follow vehicle" data-icon="target"></button></div>
+     <div class="mapfoot"><button id="sunToggle" aria-pressed="true">Day / night</button><button id="classic" class="link">2D map</button></div>
+     <details id="coastPanel" open class="layersOnly">
+      <summary class="coastHead"><b id="coastTitle">Map layers</b> <span id="cutoffTime"></span></summary>
+      <div><strong id="cutoffAlt"></strong><span id="nominalAlt"></span></div>
+      <div id="coastNote"></div>
+      <div id="orbitKey" role="group" aria-label="Highlight a forecast orbit" hidden>
+       <span>Orbit</span><button id="orbit1" aria-label="Highlight orbit 1">1</button><button id="orbit2" aria-label="Highlight orbit 2">2</button><button id="orbit3" aria-label="Highlight orbit 3">3</button><button id="orbit4" aria-label="Highlight orbit 4">4</button>
+      </div>
+      <div class="row"><button id="viewImpact" class="link" hidden>View impact</button><button id="dragLabel" class="link" title="Change drag and lift settings">Drag estimate</button></div>
+     <div class="legend"><button id="past" aria-pressed="true">Trail</button><button id="future" aria-pressed="true">Forecast</button><button id="groundTrack" title="Ground projection of the trail and coast. Fades from 50 km to 100 km altitude." aria-pressed="true" hidden>Ground</button><button id="visibility" aria-pressed="true" title="Geometric horizon for the selected vehicle. Ignores terrain, cloud cover, refraction and brightness.">Visibility</button></div>
+      <section id="hudCredits"></section>
+     </details>
+     <div id="mapClock"></div><div id="imageCredit" hidden>USGS / USDA · The National Map</div><div id="mapMessage"></div>
+   </section>
+   <section id="castPanel" class="cast" aria-labelledby="readerTitle">
+    <div class="row wrap captureHead"><h2 id="readerTitle">Webcast reader</h2><button id="connect" class="primary" data-icon="cast">Share webcast tab</button><button id="openFile">Open file</button><button id="stop" hidden>Disconnect</button><input id="mediaFile" hidden type="file" accept="image/*,video/*"></div>
+    <div class="row wrap" id="audioControls"><label><input id="webcastAudio" aria-describedby="audioState" type="checkbox" autocomplete="off"> Webcast callouts</label><label id="contributeControl" hidden><input type="checkbox" id="shareTelemetry" aria-describedby="shareStatus archiveNotice" autocomplete="off" disabled> Contribute</label><span id="shareStatus" role="status" hidden></span><button id="testAudio" hidden>Test speech model</button><span role="status" id="audioState"></span></div>
+    <div class="player" id="player">
+      <video id="video" playsinline muted hidden></video><img id="still" hidden alt="Local frame"><canvas id="boxes"></canvas>
+      <div id="castBlank"><div class="castmark" data-icon="cast"></div><h3>Read the broadcast gauges</h3><p>Share the full-screen player tab or open a video or image to track the mission clock, gauges, ship and catch arms.</p><a id="officialWebcast" href="https://www.spacex.com/launches/" target="_blank" rel="noopener">SpaceX launches</a></div>
+    </div>
+    <div id="scrub" class="row" hidden><button id="videoPlay">Play</button><input aria-label="Video time" id="videoSeek" type="range" min="0" max="1" step=".1"></div>
+    <div class="reader"><div class="row wrap captureStatus"><span class="over" id="signal">NO FRAME</span><span id="sourceLabel">Local analysis</span><button id="calibrate" hidden>Set frame</button><button id="axisBtn" hidden>Mark axis</button><button id="resetCrop" hidden>Reset</button></div>
+     <div class="measure" id="broadcast"></div>
+     <div id="readingNote" role="status">Frames stay in this browser. The reader checks the full-screen globe, split-screen globe and inset.</div>
+     <div class="readerControls" role="group" aria-label="Webcast tracking">
+     <span id="flightMatch" role="status" hidden></span>
+     <div class="row wrap readerSources"><label>Position source <select id="gpsSource" aria-describedby="sourceHint"><option value="auto">Auto</option><option value="flight">Webcast and GPS</option><option value="webcast">Only Webcast</option><option value="past">Sync with past flights</option></select></label><label>Model <select id="feedStage"><option value="auto">Auto</option><option value="A">Full stack</option><option value="S">Starship</option><option value="B">Super Heavy</option></select></label>
+     <div class="row readerActions"><button id="useAxis" aria-pressed="true">Synced to icon</button><button id="saveCSV" disabled>Export CSV</button></div></div>
+     <div id="sourceHint" role="status">Uses matching GPS, a fitted track, or a past-flight estimate according to flight phase and data quality.</div>
+     <div class="row wrap assumptions" id="modelAssumptions"><label><input id="launchFallback" type="checkbox" checked> Estimate ascent</label>
+     <label><input id="returnFallback" type="checkbox" checked> Estimate planned returns</label><span id="returnStatus" role="status" hidden></span></div>
+     <details id="noticePanel" class="explain" hidden>
+      <summary id="noticeTitle">Launch direction</summary>
+      <p id="noticeHelp">Auto checks Coast Guard notices. If one is missing, paste its full text with the flight number, coordinates and UTC launch windows. This estimate stays in this tab.</p>
+      <textarea id="noticeText" rows="3" maxlength="60000" aria-label="Coast Guard launch notice" aria-describedby="noticeHelp" placeholder="Paste launch notice" spellcheck="false"></textarea>
+      <div class="row wrap"><button type="button" id="noticeApply">Apply notice</button><button type="button" id="noticeClear">Clear</button></div>
+      <p id="noticeResult" role="status"></p>
+     </details>
+     </div>
+     <div id="shareDetails" class="contribution" hidden>
+    <p id="archiveNotice">Clock verification starts when the linked webcast shows a readable flight and time. Opt in during countdown to share from T+00:00:00 when gauges are available. Accepted readings remain public under <strong>Replay past flight</strong>. If telemetry disappears, sharing pauses and resumes automatically once readings are verified. Switching flights or disconnecting turns sharing off.</p>
+    <details class="explain"><summary>What gets shared?</summary><p>When you opt in, the tracker sends numerical readings from the selected webcast tab. Past-flight contributions go only to that flight’s recording. A random code groups your contributions for this session. Each flight has its own archive.</p><p>Other viewers can see the mission clock, speed, altitude, estimated motion, attitude, catch indicators, engine lights and propellant arc readings. Readings can also include raw globe coordinates, fitted positions, orbit parameters and forecast checks. If a globe reading disagrees with the track, its coordinates are saved separately in the public archive. The replay uses them only if later observations confirm them. These estimates can be inaccurate.</p><p>Video, audio, your observing location and previously saved history stay on this device. The relay checks the clock against the published launch time. If only a launch window is available, it estimates liftoff from the webcast within that window. Your own webcast and live GPS take priority over shared estimates.</p></details>
+     </div>
+     <details class="explain"><summary>Webcast callouts and privacy</summary><p>Enable Webcast callouts before sharing. In the browser picker, choose just the player tab and include tab audio. Everything audible in that tab can be transcribed. Sharing a window or screen gives video only.</p><p>The first use downloads Whisper Tiny English for local processing. Test speech model runs on silence. Neither test nor listening uses the microphone. Audio stays in memory. Turning the option off stops the audio track. Share again to re-enable it.</p><p>The Flight 16 webcast clock gives a one-minute reminder before each planned check. Early Hawaii, Mid Chile and Final Hawaii are decision points. A check alone says nothing about the outcome.</p><p>Speech alerts distinguish a check, a call to continue in orbit, a selected return destination and the start of a deorbit burn. They also flag possible holds, scrubs, catch aborts and diverts. A ship diversion, ship catch abort or confirmed return near Hawaii or Chile pauses the return estimate. GPS, webcast globe readings and the clock continue. Dismissing the alert keeps the pause. If the call was misheard, choose Restore return estimate or recheck the estimate above. Speech never sets a landing position.</p></details>
+     <details class="explain"><summary>Webcast clock and ship position</summary>
+      <p>For Flights 15 and 16 the countdown uses the Starbase pad. The pause icon holds the timer until it starts running again.</p>
+      <p>Select <strong>Sync with past flights</strong> to match a visible flight number and mission clock to archived GPS or a completed community recording. The video controls the clock. Use <strong>Share webcast tab</strong> and select the player tab. Once the flight number and clock are readable, check <strong>Contribute</strong> to add measurements. Flights 15 and 16 go to their own archives. Live sharing starts after the launch clock and moving gauges are verified. Flight 15 pairs the saved readings with GPS. Expand either gauge to see available engine diagrams. Propellant is estimated from the displayed arc, without a verified mass calibration. If there is no match, the tracker uses the webcast. Auto uses time-matched GPS, orbital fits and measured globe positions before filling gaps with a compatible historical model. Only Webcast uses the video and its own fitted motion. Webcast and GPS adds telemetry from that flight. Neither mode uses another flight’s trajectory.</p>
+      <p>Tab sharing requests 3840 × 2160. The dimensions beside the source show what the browser actually sends. For the most detail, select 2160p in the player and share the full-screen webcast tab.</p>
+      <p>The reader looks for Earth with a ship near its center, either full-screen or in the right panel of a split screen. A cyan box marks the globe used for position. An amber box means the reader sees the large globe but is using another source or cannot match the coastlines. Without GPS, the reader tries the large globe first, then the inset.</p>
+      <p>Auto and Webcast and GPS each keep observations separately by flight and mission second when browser storage is available. Only Webcast uses observations from the current capture. Video frames stay out of storage.</p>
+      <p>For Flights 15 and 16, the schedule separates initial coast, orbital flight and entry. During orbit the reader matches full-screen coastlines or combines up to nine samples of the inset. Auto can apply an inset correction measured on Flights 13 and 14. Each mission second counts once.</p>
+      <p>The orbital filter combines position, speed and altitude after at least six fixes spanning 150 seconds. It accounts for Earth’s rotation and equatorial bulge. A separate fit across revolutions checks the track and supplies a longer forecast when the solutions agree. The filter stops at the scheduled deorbit burn.</p>
+      <p>When SpaceX publishes a pad and recovery plan, the tracker uses the matching flight’s official data. It keeps booster and ship destinations separate. Planned burns limit orbital forecasts. The mission clock opens the source and timeline.</p>
+      <p>In Auto, a published heading or a measured path takes priority. From Flight 17, a matching <a href="https://www.navcen.uscg.gov/subscribe-email-rss-feeds" target="_blank" rel="noopener">Coast Guard notice</a> can supply an estimate from the middle of the near-pad hazard area. The launch path can differ from this estimate. At LC-39A, the <a href="https://www.faa.gov/space/stakeholder_engagement/spacex_starship_ksc/SpaceX-SSH-LC-39A-Final-EIS-Volume-I.pdf#page=22" target="_blank" rel="noopener">FAA planning range</a> spans 40° to 115° clockwise from north.</p>
+      <p>An amber outline shows the range of a model when heading is unknown. The spread illustrates model uncertainty. Only measurements and accepted globe readings enter the flight history. A missing flight ID uses this capture only.</p>
+      <p>With the globe hidden, the short track can coast for 40 seconds. The orbital filter can use gauges for up to 120 seconds after a filter update. A longer fit can bridge wider gaps when the current speed and altitude agree. Skipped sections stay marked as gaps. Only direct observations train the models.</p>
+      <p>For a Starbase return on Flights 15 and 16, the optional Flight 15 route can fill gaps in globe coverage. A compatible inset gradually loses influence as the remaining distance shrinks. The tracker retains the correction through a map cut. This assumes the ship is returning to the tower. A divert call suspends the estimate. You can also turn the estimate off manually. For broadcast measurements alone, select Only Webcast.</p>
+      <p>Webcast positions can be off by tens of kilometers or more. The forecast assumes engines off. Impact estimates can be much less accurate.</p>
+     </details>
+     <details class="explain"><summary>How orientation is estimated</summary><p>Mark the nose, then the tail, to override the icon. A clear icon shows a projected direction on screen. The tracker estimates a local 3D nose axis from the Flight 15 icon’s north marker, equator and projected length. A diagonal ship can be level on the tilted compass. The reader compares the full silhouette against a level ship and against other projected lengths. When the level fit is as good, it shows an estimated pitch of 0°. Otherwise, recent orientation and the flight phase help choose between two possible depths. Two bearings 180° apart mean the ends are unclear. The camera calibration and roll are approximate. At liftoff the automatic stack view assumes vertical through T+10 s.</p><p>During the landing flip, the reader follows the bright hull and the narrow edge that remains visible when the heat shield faces the camera. It estimates pitch using the approach direction. The lower-left symbol shows how far each arm opens from vertical in the webcast graphic. This angle may differ from the physical hinge angle.</p><p>In Flight 15 replay, webcast altitude and timing refine the final descent between GPS fixes. The arm graphic closes near T+22:32:26. The white circle inside the arms indicates capture near T+22:32:27. A closed arm angle alone does not indicate capture.</p><p>When Flight 15 is linked, the replay follows the webcast clock. The 3 s alignment correction tapers off before the final approach. Latitude and longitude are interpolated between recorded fixes. The opening path is especially uncertain until the first fix after launch. The stack starts upright. Its axis is resolved nose-up before separation. Each stage has its own history. The tracker derives flight path angle from the change in altitude over the distance traveled. It can lag a turn. A falling trajectory alone cannot identify which way the nose points.</p><p>Held poses are excluded from CSV angle measurements. During a GPS gap, the tracker can project a recent fix for up to 40 s. A fitted orbit needs several consistent observations. After a burn, the tracker collects new observations before refitting.</p><p>In Auto, the historical model can use an earlier flight’s ascent or return profile. It adapts the route to the current mission’s published sites, timing, and observed direction. The shaded range indicates that the heading is unresolved. The spread shows how sensitive the model is to its assumptions.</p></details>
+    </div>
+   </section>
+   <section id="viewer">
+    <div class="modelBox">
+     <svg id="hullCompass" aria-hidden="true" style="display:none">
+      <g id="hullPlane">
+       <circle r="1" fill="#74cfd507" stroke="#94cdd45c" vector-effect="non-scaling-stroke"/>
+       <path d="M-1 0H1M0 -1V1" stroke="#94cdd431" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>
+      </g>
+      <g id="cardinals"><text>N</text><text>E</text><text>S</text><text>W</text></g>
+      <circle id="noseBearing" r="3.5" fill="#f4f9ff" stroke="#071723"/>
+     </svg>
+     <canvas id="craft" tabindex="0" aria-label="Detailed V3 vehicle. Drag or hold WASD to orbit, pinch or scroll to zoom."></canvas>
+    <div class="modelTop"><span class="over">V3 · 3D MODEL</span><button id="expand" class="icon" data-icon="expand" title="Expand vehicle"></button></div>
+    <div id="northGuide" hidden role="img">
+      <svg viewBox="-36 -36 72 72" aria-hidden="true">
+       <circle r="29" fill="#061523ce" stroke="#627d90"/>
+       <path id="groundRing" fill="#28656a38" stroke="#7295a6" stroke-width="1.1"/>
+       <path id="trackVector" stroke="#66f4ee" stroke-width="2" fill="none" stroke-linecap="round"/>
+       <circle r="2" fill="#a9fffa"/>
+       <g id="northPin"><circle r="8" fill="#112536" stroke="#ffcd86"/><text y="4" text-anchor="middle" fill="#ffda9a" font-size="11" font-weight="700">N</text></g>
+      </svg>
+      <span id="trackText"></span>
+    </div>
+    <div id="hudAttitude"><span class="over">Attitude</span><span id="hudPitch"></span></div>
+    <div id="loading">Loading vehicle</div>
+    <div id="poseInfo"></div><div class="modelBottom"><button id="scopeLabel" title="Cycle stage">Full stack</button><div class="row"><button id="turn" title="Spin" data-icon="turn" class="icon"></button><button id="home" title="Reset model view" data-icon="reset" class="icon"></button></div></div>
+    </div>
+    <div id="posePanel"><div class="row wrap">
+     <button data-stage="A">Full stack</button><button data-stage="S">Starship</button><button data-stage="B">Super Heavy</button>
+     <select id="detail" aria-label="Detail view"><option value="0">Inspect a part</option><option value="1">Forward flaps</option><option value="2">Aft flaps</option><option value="3">Ship engines</option><option value="4">Hot stage</option><option value="5">Grid fins</option><option value="6">Booster engines</option><option value="7">Payload door</option></select>
+    </div>
+    <div id="poseRanges"></div>
+    <small>Display model. Angles are relative to its initial pose. The slider ranges are for inspection.</small>
+    </div>
+   </section>
+   <section id="readout" aria-labelledby="dataTitle">
+     <div class="row"><span class="over" id="dataTitle">TELEMETRY</span><select id="vehicle" aria-label="Tracked vehicle"><option value="">No fix</option></select></div>
+     <div id="stageSwitch" hidden><button id="followShip">Starship</button><button id="followBooster">Super Heavy<small id="boosterGauges" hidden></small></button></div><div id="metrics" class="measure"></div>
+     <div id="technical"></div>
+     <div id="feedNote"></div><button id="skipRecordingGap" hidden>Next position</button>
+   </section>
+ <aside hidden id="watch" aria-labelledby="watchTitle">
+ <div class="row watchHeading"><h2 id="watchTitle">Sky view</h2><button class="icon" data-icon="x" aria-label="Close observer" id="closeSky"></button></div>
+ <form id="findPlace">
+  <input id="place" aria-label="City or latitude, longitude" autocomplete="off" placeholder="City or latitude, longitude" required maxlength="90">
+  <button class="primary">Search</button>
+ </form>
+ <div class="row wrap"><button id="useGPS">Use my location</button><button id="clearSite" hidden>Clear location</button><span id="watchSite"></span></div>
+ <div id="matches"></div><p id="geoMessage" role="status">Enter latitude and longitude in decimal degrees. GPS and typed coordinates stay on this device. City searches go to Open-Meteo.</p>
+ <div class="row wrap watchRow"><label>Track <select id="watchMode"><option value="active">Current source</option><option value="live">Live · GPS or webcast</option><option value="gps">Live GPS only</option><option value="demo">Flight 15 archive</option></select></label>
+ <label>Min. elevation <select id="cutoff"><option>0°</option><option>5°</option><option>10°</option><option>20°</option><option>30°</option></select></label></div>
+ <div id="watchSource"></div><div id="skyFix" hidden></div>
+ <section id="skyView" hidden>
+  <div id="skyNow"></div>
+  <div class="skyGrid">
+   <canvas id="sky" width="540" height="540" aria-label="Sky path. North at top, east to right. Center is directly overhead."></canvas>
+   <div><div id="passTitle"></div><div id="passTimes"></div></div>
+  </div>
+  <div id="pointReadout"></div><input type="range" id="skySeek" aria-label="Explore pass time" min="0" max="1000" value="500">
+  <div id="sunWindow"></div><div id="passList"></div>
+ </section>
+ <details class="watchHelp"><summary>How to read the chart</summary><p>Current source follows the selected flight. Webcast replays use the recorded positions and leave gaps where none are available. Auto prefers fresh ship GPS. Only Webcast uses the current capture. Webcast and GPS can also use fixes from the same flight. A projected return or launch zone cannot establish a sky position. The direction appears once position and altitude are available. A course is needed for pass times. In orbit, Sky view lists passes above your minimum elevation through expected entry, independently of the map’s orbit count. Each button shows the local time of peak elevation. The final segment assumes the planned deorbit, with a modeled slowdown to reach about 85 km at entry. Times can drift and passes may appear or disappear. During powered flight or without a reliable orbit, the forecast can be shorter. Times and lighting use your device clock when the webcast has no date.</p><p>Live sources wait for fresh data before showing a position. The Flight 15 archive stays separate.</p><p>Azimuth is clockwise from true north. Elevation is measured above the horizon. The center of the circle is overhead. Ground twilight means the Sun is below the horizon by up to 18°. Ship twilight means Earth covers part of the Sun. Visible means the lighting permits a sighting. Geometric visibility assumes a clear horizon. Daylight, clouds, terrain and vehicle brightness can prevent a sighting.</p>
+ <small>City data from <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener">Open-Meteo and GeoNames</a></small></details>
+</aside>
+ </div>
+ <section id="timeline" aria-labelledby="timelineName">
+  <div class="lineTop"><div class="row"><span class="over" id="timelineName">ALTITUDE HISTORY</span><span id="timeCode"></span></div><div class="row"><button id="play" hidden data-icon="play">Play</button><select id="rate" aria-label="Replay rate" hidden><option>1×</option><option selected>10×</option><option>60×</option><option>300×</option><option>1200×</option></select><button id="openGraphs" aria-haspopup="dialog">Graphs</button><button id="events">Milestones</button></div></div>
+  <div id="graph"><canvas id="chart"></canvas><input type="range" id="seek" aria-keyshortcuts="ArrowLeft ArrowRight" aria-label="Seek in replay" title="Left and right arrows seek 5 seconds multiplied by playback speed" hidden step="1" min="0" max="82206"></div>
+  <div id="ticks"></div>
+ </section>
+ <footer><span id="attribution">SpaceX · Checking telemetry</span><a href="https://www.openstreetmap.org/copyright" id="padCredit" hidden target="_blank" rel="noopener">Pad · © OpenStreetMap contributors</a><button data-action="sources" class="link">Data sources</button><a href="/classic">Classic tracker</a><small class="appVersion" title="Starship Fleet Tracker version">v__APP_VERSION__</small></footer>
+</main>
+<aside id="callout" hidden aria-live="polite" aria-atomic="true">
+ <button id="dismissCallout" class="icon" data-icon="x" aria-label="Dismiss callout"></button>
+ <strong id="calloutTitle"></strong><p id="calloutText"></p>
+ <small id="calloutNote">Webcast transcript · Verify on air.</small>
+ <button id="undoDivert" hidden>Restore return estimate</button>
+</aside>
+<dialog id="settings"><form method="dialog"><h2>Data and settings</h2><button class="icon" data-icon="x" title="Close"></button></form>
+  <p id="sourceState"></p>
+  <h3>Mission data</h3>
+  <p><a href="https://www.spacex.com/launches/" target="_blank" rel="noopener">SpaceX launch schedule</a> · <a href="https://www.spacex.com/vehicle-tracker" target="_blank" rel="noopener">Vehicle Tracker</a></p>
+  <p id="planStatus">Checking for upcoming Starship missions…</p><h3>Orbital estimates</h3>
+  <p><a href="https://celestrak.org/NORAD/elements/supplemental/" target="_blank" rel="noopener">CelesTrak</a> · <span id="orbitState">Checking for matched elements…</span></p>
+  <p><a href="https://starlink.com/updates/space-safety" target="_blank" rel="noopener">Starlink</a> · <span id="starlinkState">Checking deployment window…</span></p>
+  <p>In a linked webcast, GPS and the visible globe take priority. Otherwise, matching orbital elements can estimate the ground track while readable gauges supply altitude and speed. Payload orbits are estimates of the ship’s orbit. Missing or mismatched elements are skipped.</p>
+  <div class="row wrap"><button id="refresh">Refresh now</button><label><input id="automatic" type="checkbox" checked> Auto-refresh (GPS 5 s, shared 1 s)</label><label><input id="fallback" type="checkbox" checked> StarDash backup</label></div>
+  <p><label>Map forecast span <select id="orbits"><option value="1">1 orbit</option><option value="2">2 orbits</option><option value="3">3 orbits</option><option value="4" selected>4 orbits</option></select></label></p>
+  <p><label>Webcast trail <select id="communityTrail"><option value="1" selected>Last orbit</option><option value="2">Last 2 orbits</option><option value="4">Last 4 orbits</option><option value="all">Full fitted history</option><option value="received">Received points only</option></select></label></p>
+  <p>The cyan trail uses the fitted orbit when available. With a shorter track, it estimates up to one past revolution from the ship’s motion and available webcast readings. Replay gaps stay visible. Choose Received points only to see the original readings.</p>
+  <p>During interruptions, viewers can follow a prediction for up to 90 minutes from the last observation in a validated orbit fit. If only a fitted position and velocity are available, the prediction lasts up to 10 minutes from the last fix. Both stop at the planned deorbit burn.</p>
+  <h3>Keyboard controls</h3>
+  <p>Hold <kbd>W A S D</kbd> to pan the globe. Hold <kbd>Shift</kbd> with those keys to tilt or rotate in 3D. Press <kbd>Home</kbd> to follow again. In Vehicle view or with the model focused, WASD rotates the model.</p>
+  <p>Use <kbd>←</kbd> and <kbd>→</kbd> to skip backward or forward in replay or a local video. Each press skips 5 seconds at 1×, 50 seconds at 10× or 5 minutes at 60×. Live feeds and shared tabs follow their own clocks.</p>
+  <h3>Local telemetry</h3><p>JSON imports pause the live view. Select Live feed to resume. Imported and replay data stay separate from locally saved fixes.</p>
+  <textarea id="input" rows="4" placeholder="Paste a SpaceX object or StarDash samples…" aria-label="Telemetry JSON"></textarea>
+  <div class="row wrap"><button id="plot">Load JSON</button><button id="upload">Import file</button><input type="file" id="jsonFile" accept=".json" hidden><button id="download">Export history</button></div><p id="error"></p>
+  <h3>Coast forecast</h3>
+  <p>Sharing starts with speed and altitude after the live clock check. Fitted positions and inclinations can contribute after 5 minutes of coverage. After 20 minutes the relay also checks short coasts. Short sessions can refine the current position and heading. Their influence fades within 10 minutes when a full orbit fit is available. The full model requires 3 hours of coverage, at least 100 accepted fixes and a stable fit. Older contributors can take longer. The fitted orbit carries more weight on longer forecasts. Manual drag settings use the instantaneous state. Sky view assumes the scheduled deorbit. The coast forecast assumes no further thrust.</p>
+  <label>Drag and lift <select id="dragBeta"><option value="auto">Auto · stage and entry</option><option value="400">β 400 kg/m²</option><option value="630">β 630 kg/m²</option><option value="3000">β 3,000 kg/m²</option><option value="15000">β 15,000 kg/m²</option><option value="60000">β 60,000 kg/m²</option><option value="150000">β 150,000 kg/m²</option><option value="0">Gravity only</option></select></label>
+  <p>The red dashed line assumes no further thrust. The impact marker estimates where the ship would cross the WGS 84 reference surface. It does not aim for the tower or predict a catch. Future turns, burns, winds and breakup can move that point substantially.</p>
+  <p><b>Auto</b> uses Flight 15 estimates for the returning ship. Below 105 km, drag and lift change with altitude. From 70 to 35 km, β is 630 kg/m² and lift in the vertical flight plane is about 60% of drag. Lift fades out by 17 km. Three recent GPS fixes can indicate a turn. The model gradually stops projecting that turn within 3 minutes. Without enough data it assumes no turn.</p>
+  <p>Auto uses β of 60,000 kg/m² for the stack, 15,000 for the booster and 3,000 for the ship outside entry. The full orbit fit estimates drift from observations. For a conventional coast, the panel shows β at the current altitude. Selecting a number holds β fixed and turns off lift. Gravity only removes both forces.</p>
+  <p>Drag acceleration is ρv²/(2β) opposite the airflow-relative velocity. The ballistic coefficient β equals mass divided by drag coefficient and reference area. The model uses J2 gravity and a rotating atmosphere with <a href="https://www.pdas.com/bigtables.html">standard air density</a>. It omits winds, terrain and space weather.</p>
+  <p>Forecast span limits the red line to one to four periods of the initial orbit or the first surface crossing. Select an orbit number to highlight it and select it again to restore the full forecast. On return, the forecast assumes no tower support and ends at 100 m or a detected catch.</p>
+  <p>Replay and preview use original GPS sample spacing for coast velocity. Sky view extends a live orbital fit through expected atmospheric entry when possible. The map’s orbit setting only controls the map. Its prelaunch passes assume the planned burns occur.</p>
+  <h3>Sources and interpretation</h3><p>Zooming in loads nearby satellite tiles from <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">Esri World Imagery</a> (Esri, Vantor, Earthstar Geographics and the GIS User Community). The <a href="https://www.earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs" target="_blank" rel="noopener">NASA GIBS Blue Marble</a> layer fills gaps in coverage. The Arctic and Antarctic use separate polar projections with coarser detail than urban satellite imagery. Imagery is historical and resolution varies by location. The underlying map stays available if imagery cannot load.</p><p>Flight 15’s <a href="https://spaceflightnow.com/2026/11/13/live-coverage-starship-flight-15-attempts-to-recover-full-vehicle-in-double-launch-pad-catch/">Booster 22 diverted to the Gulf</a>. The replay shows a modeled offshore return and separate webcast readings. The offshore endpoint is approximate. Speed and altitude alone cannot establish a ground track. Only Ship 42 has recorded GPS in this replay.</p><p>Day and night use the selected mission instant and <a href="https://aa.usno.navy.mil/faq/sun_approx" target="_blank" rel="noopener">US Naval Observatory solar coordinates</a>. The model tests Earth’s shadow at the ship’s altitude. Night shading is illustrative. City lights use a processed NASA Earth Observatory <a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/" target="_blank" rel="noopener">Black Marble 2016</a> composite, not live observations. Identified replays use the original launch time plus mission elapsed time, including when the position source is webcast only. For an undated webcast, the map uses the current time for sunlight and marks the clock Now.</p><p>3D follows the mission from T−60. Drag to pan freely. Shift-drag, right-drag or use the rotation button to tilt and rotate around the ground at the center of the map. Scroll or pinch over the spot you want to inspect. The + and − buttons zoom around the center. The 3D button changes tilt without returning to the vehicle. Double-click, press Home or select the target to follow again. Launch structures and separation are illustrative. The vehicle symbol enlarges with distance. The N marker shows local true north on the model’s reference sphere. The cyan line and TRK give ground motion clockwise from north. The 3D nose estimate uses icon foreshortening during entry or a track-plane assumption. GPS alone cannot measure yaw or roll. The reference disappears when horizontal motion is unresolved.</p>
+  <p><a href="/telemetry?fallback=0" target="_blank" rel="noopener">SpaceX feed through this site</a> · <a target="_blank" rel="noopener" href="https://stardash.live/archive">StarDash archive</a> · <a href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/" target="_blank" rel="noopener">Natural Earth land</a></p>
+  <p>Visibility shows the geometric horizon around the selected vehicle using a spherical Earth of radius 6,371 km. Terrain, refraction, weather and brightness are excluded. The cyan trail shows prior positions. During orbital coast it can show a fitted path or an estimate reconstructed from the current motion and recent readings. Select Received points only to see the recorded positions. When the coast reaches the surface within four orbits, the blue track shows the path on the ground. The solid part shows past positions and the dashed part follows the coast. Twist two fingers to rotate. Slide both up to tilt or down to flatten. Live positions can advance up to 40 s from a GPS fix, using fresh stage-specific gauges when available. After separation, Super Heavy needs an independent booster fix. Without one, a labeled boostback estimate uses the position at separation when available. Webcast gauges remain independent. Assumed courses are labeled. Estimates stay separate from GPS history. Without a position reference, the optical ascent estimate assumes a heading from Starbase. Live feed drops fixes older than 120 s. Ship 42 remains available in the Flight 15 archive. Altitude is above the reference surface. Derived speeds use successive Earth-fixed positions. A zero speed field may be a placeholder. In GPS and replay modes a dashed forecast uses a gravity model fitted to recent orbital fixes. The replay interpolates recorded Ship 42 samples. Its illustrative separation starts at T+144 s using the Flight 15 gauge transition. It never supplies live positions.</p>
+  <p>Past-flight sync uses the flight label below the clock and the matching recording. API data must be fresh and match the stage and time. Clear gauges remain primary over interpolated data. Each value shows its source. The stack icon gives an axis. The nose-up assumption resolves its direction until the gauge layout changes. It cannot establish 3D attitude or coordinates. In orbit the compass estimates nose bearing independently of GPS travel direction. The model assumes a level attitude because the icon alone cannot resolve pitch. On clear orbital frames, the icon’s shading helps estimate which side of the ship faces the camera. Absolute roll remains unknown. No private media is sent to the server.</p>
+  <p>Independent display model based on <a href="https://www.spacex.com/updates/" target="_blank" rel="noopener">SpaceX V3</a> and <a href="https://github.com/spacecraft-models/starship/blob/main/dimensions.md" target="_blank" rel="noopener">photo-based proportions</a>. Small hardware is approximate.</p>
+  <a href="/classic">Open the classic map, simulation and recorder controls</a>
+</dialog>
+<dialog id="flightGraphs" aria-labelledby="graphTitle">
+ <form method="dialog"><h2 id="graphTitle">Flight telemetry</h2><output id="graphClockValue"></output>
+ <select id="graphClock" aria-label="Graph time scale"><option value="met">MET</option><option value="utc">UTC</option></select>
+ <button type="button" id="resetGraphs">Reset zoom</button><button class="icon" data-icon="x" title="Close graphs" aria-label="Close graphs"></button></form>
+ <div id="plotGrid"></div>
+ <p>Drag across a plot to zoom all four. Double-click to reset. Values follow the nearest sample. Speed change is the rate of change of speed. Ground distance adds the recorded segments along Earth’s surface and skips gaps.</p>
+</dialog>
+<dialog id="eventList"><form method="dialog"><h2>Mission milestones</h2><button class="icon" data-icon="x" title="Close"></button></form><form id="goReplay" class="row wrap" hidden><label>Mission time <input id="goTime" aria-label="Replay mission time" size="9" maxlength="8" placeholder="HH:MM:SS" pattern="[0-9]{1,2}:[0-5][0-9]:[0-5][0-9]" required></label><button type="submit">Jump to time</button></form><div id="missionSummary"></div><div id="eventData"></div></dialog>
+__DASHBOARD__
+<script>__LOGIC__</script></body></html>

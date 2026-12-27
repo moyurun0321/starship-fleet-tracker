@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080e15"><title>Community archive · Starship Fleet Tracker</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+:root{color-scheme:dark;--dim:#a8bacb;--accent:#68e1e7;--line:#273848;--card:#0f1b27}
+*{box-sizing:border-box}body{margin:0;background:#080e15;color:#eaf2fa;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1100px;padding:24px 32px 60px;margin:auto}nav,.row,header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+nav{border-bottom:1px solid var(--line);padding-bottom:18px}nav b,.tag,th{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.11em;color:var(--dim)}
+.tag{color:var(--accent)}h1,h2,p{margin:0}h1{font-size:clamp(32px,5vw,48px);letter-spacing:-.04em;line-height:1.15;margin:10px 0}h2{font-size:21px;letter-spacing:-.02em}
+p{color:var(--dim);margin-top:8px;font-size:15px}header{padding:30px 0 20px}a{color:var(--accent);font-size:14px;text-underline-offset:4px}
+section{border-radius:14px;background:var(--card);border:1px solid var(--line);padding:22px;margin:14px 0}
+button,input{font:600 14px system-ui,sans-serif;border:1px solid #385269;border-radius:8px;background:#142637;padding:10px 14px;color:inherit;min-height:42px}
+input,td,output{font-variant-numeric:tabular-nums}input{font:600 16px monospace;width:120px;background:#08111b}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button:disabled{opacity:.5;cursor:default}.primary{background:var(--accent);border-color:var(--accent);color:#062029}
+:focus-visible{outline:3px solid #99cbff;outline-offset:3px}.scroll{overflow:auto;margin-top:12px}table{font-size:14px;border-collapse:collapse;width:100%;text-align:left}
+th,td{white-space:nowrap;padding:11px 17px 11px 0;border-bottom:1px solid var(--line)}th{letter-spacing:.06em}td:first-child{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0}label{font-size:15px}
+#summary{font-size:16px}#localStatus,#publicStatus,#progress{overflow-wrap:anywhere}#localStatus{color:#c7d7e6}
+small{color:var(--dim);font-size:14px}.note{margin-top:14px}footer{padding:6px;color:var(--dim);font-size:14px}
+@media(max-width:620px){main{padding:16px 12px 36px}section{padding:15px}header{padding:22px 3px 8px}h2{font-size:19px}td,th{padding-right:13px}nav b{font-size:11px}}
+
+[hidden]{display:none!important}
+nav{justify-content:start;gap:22px}nav a{font-weight:500;color:var(--dim);text-decoration:none}nav a:hover{text-decoration:underline}
+.brand{display:flex;align-items:center;gap:9px;letter-spacing:.075em;font-size:16px;font-weight:720;color:#edf5fd;white-space:nowrap;margin-right:auto}
+.brand span span{color:var(--accent);font-weight:440}.brand svg{width:26px;height:34px}
+h1{font-size:clamp(26px,3vw,36px);margin:6px 0 0;font-weight:650}
+header{padding:25px 0 6px}
+header>div{min-width:0}#summary{font-size:14px;margin-top:5px}
+select,.action{cursor:pointer;background:#122231;border:1px solid #3a5164;border-radius:7px;padding:9px 12px;font:600 14px system-ui,sans-serif;min-height:42px;color:#eaf2fa;text-decoration:none;display:inline-flex;align-items:center}
+.action:hover,select:hover{border-color:var(--accent)}
+.select{position:relative;display:inline-flex}
+.select:after{content:"";position:absolute;top:calc(50% - 6px);right:15px;width:7px;height:7px;transform:rotate(45deg);border:solid var(--dim);border-width:0 1.6px 1.6px 0;pointer-events:none}
+select{appearance:none;padding-right:34px;max-width:100%}
+#replay{padding:0;overflow:hidden;margin-top:16px}
+.stats{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.35fr;gap:10px;padding:16px 20px;margin:0;border-bottom:1px solid var(--line)}
+dt,.scale{font:600 12px/1.35 ui-monospace,monospace;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+dd{margin:6px 0 0;font:500 clamp(16px,1.8vw,21px)/1.2 ui-monospace,monospace;white-space:nowrap;letter-spacing:-.03em}
+#now{color:var(--accent)}#fix{font-size:clamp(15px,1.5vw,19px)}
+.map{position:relative;background:#081728;aspect-ratio:2.72;overflow:hidden}
+.map canvas{width:100%;height:100%;display:block;position:absolute;inset:0}
+.map a{position:absolute;right:8px;bottom:6px;text-decoration:none;font-size:12px;background:#091624c9;border-radius:4px;padding:2px 6px;color:#a9bfd3}
+.transport{padding:14px 20px 16px;border-top:1px solid var(--line)}
+#seek{padding:0;min-height:28px;width:100%;margin:0;accent-color:var(--accent);background:transparent;display:block;cursor:pointer}
+#coverage{height:5px;width:100%;border-radius:3px;display:block}
+.scale,.bar,.keys{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scale,.bar{justify-content:space-between}.scale{margin:6px 0 12px;font-weight:400;letter-spacing:0}
+.keys button{min-width:45px;padding-inline:10px}.keys .primary{min-width:73px}.keys select{padding-inline-start:10px}
+#playStatus{font:14px/1.45 system-ui,sans-serif;color:#c9dce9;margin:0}
+#playStatus[data-gap=true]{color:#ffb978}
+#note{font-size:14px;margin:10px 2px 24px}section .row{gap:8px}
+@media(max-width:780px){.map{aspect-ratio:2.22}.stats{grid-template-columns:1fr 1fr;gap:14px}.bar{gap:12px}.keys{width:100%}#inspect{margin-left:auto}}
+@media(max-width:620px){nav{gap:14px}nav a{font-size:14px}.brand{font-size:13px;gap:5px}.brand svg{width:20px;height:28px}
+header{display:grid;grid-template-columns:1fr auto;gap:5px}header>div:first-child{display:contents}header .tag,header #summary{grid-column:1/-1}header .choices{grid-row:2;grid-column:2;gap:5px}
+h1{grid-column:1;margin:0;font-size:24px}.choices select,.choices .action{font-size:14px;min-height:40px}.choices{justify-content:flex-end}.choices .action{padding:7px 10px}
+#replay{margin-top:13px}.map{aspect-ratio:2}.stats{padding:14px 13px;gap:11px;grid-template-columns:45% 1fr}
+dd{font-size:16px;margin-top:4px}#fix{font-size:14px}.transport{padding:9px 12px 14px}
+.keys{display:grid;grid-template-columns:1fr 1.15fr 1fr 1.35fr;gap:6px}
+.keys select,.keys button{width:100%;min-width:0}.keys .primary{min-width:0}.keys button{padding:8px 3px}.keys select{padding:6px 20px 6px 8px}.keys .select:after{right:10px}
+#inspect{grid-column:1/-1}#time{width:107px}#summary{font-size:13px}.map a{font-size:12px;bottom:2px;right:2px}
+}
+@media(max-width:460px){.brand span span{display:none}nav{gap:11px}}
+@media(max-width:370px){.brand{font-size:12px}.brand svg{width:16px}nav{gap:8px}header{display:flex;align-items:flex-start;flex-direction:column}header>div:first-child{display:block}h1{margin-top:4px}.choices{margin-top:6px}#fix{font-size:13px}#now{font-size:15px}}
+</style></head>
+<body><main>
+<nav><a href="/" class="brand"><svg viewBox="0 0 35 40" aria-hidden="true"><path fill="#eef6ff" d="M17 0c-1 1-5 6-5 11v11l-5 7v5l5-2h10l5 2v-5l-5-7V11c0-5-4-10-5-11Z"/><path fill="#0a1621" d="M17 4v26h3V12q0-6-3-8"/><path stroke="#69e8ec" stroke-width="2" d="M14 35v2m3-2v5m3-5v2"/></svg><span>STARSHIP<span> FLEET</span></span></a><a href="/landing">Ground tracks</a><a href="/">Flight console</a></nav>
+<header><div><span class="tag">Community · Webcast estimates</span><h1 id="title">Flight archive</h1><p id="summary" role="status">Reading public history…</p></div>
+<div class="choices row"><label class="select" id="flightChoice" hidden><select id="flight" aria-label="Archived flight"></select></label><a href="/archive" class="action" id="openReplay" hidden>Replay</a></div></header>
+<section id="replay" hidden aria-label="Community flight replay">
+<dl class="stats">
+<div><dt>Mission time</dt><dd id="now">…</dd></div>
+<div><dt>Altitude</dt><dd id="height">…</dd></div>
+<div><dt>Speed</dt><dd id="speed">…</dd></div>
+<div><dt>Estimated position</dt><dd id="fix">…</dd></div>
+</dl>
+<div class="map" id="map"><canvas id="land" aria-hidden="true"></canvas><canvas id="track" role="img" aria-label="World map with estimated webcast positions"></canvas><a id="geo" href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a></div>
+<div class="transport">
+<input id="seek" aria-label="Seek by mission time" type="range" min="0" max="1" step="1" value="0" disabled>
+<canvas id="coverage" aria-label="Sampled coverage of community readings"></canvas>
+<div class="scale"><span id="start"></span><span id="end"></span></div>
+<div class="bar">
+<div class="keys">
+<button id="back" aria-label="Back 30 seconds" disabled>−30 s</button>
+<button id="play" class="primary" disabled>Play</button>
+<button id="next" aria-label="Forward 30 seconds" disabled>+30 s</button>
+<label class="select"><select id="rate" aria-label="Playback speed">
+<option value="1">1×</option><option value="10">10×</option><option value="60" selected>60×</option><option value="300">300×</option>
+</select></label>
+<button id="inspect" disabled>Inspect second</button>
+</div>
+<p id="playStatus" role="status">Loading replay…</p>
+<button id="jump" hidden>Skip gap</button><button id="retry" hidden>Retry</button>
+</div></div></section>
+<p id="note" hidden>Bright points trace the last 90 minutes. Faint points show sampled positions from the rest of the flight. The strip marks sampled coverage. The moving marker only appears for a recorded position at the selected second. Shared webcast positions are estimates. The archive contains no GPS fixes.</p>
+<section>
+<div class="row"><h2>Saved on this device</h2><button id="localExport" disabled>Save local JSON</button></div>
+<p>This section reads the selected flight’s local observations from this browser. Only readings you choose to share during a live capture become public.</p>
+<p id="localStatus" role="status">Checking browser storage…</p>
+<div id="localRows"></div>
+<p class="note" id="compareNote" hidden>Distances compare the forecasts from T+08:35:06 with each raw globe fix. The full model used reconstructed coefficients. Neither reading is GPS.</p>
+</section>
+<section>
+<div class="row"><h2>Mission time lookup</h2><button id="latest" disabled>Latest shared second</button></div>
+<form class="controls" id="lookup">
+<label for="time">T+</label><input id="time" value="10:00:00" maxlength="8" aria-label="Mission hours, minutes and seconds" required>
+<button class="primary">Look up</button><button type="button" data-time="10:00:00">10 h</button><button type="button" data-time="12:00:00">12 h</button>
+</form>
+<p id="picked"></p><p id="publicStatus" role="status"></p><div id="readings"></div>
+<p id="runNote"></p><div id="runs"></div>
+<p class="note">Each stream represents a sharing session. Earlier versions use a temporary slot that different sessions could reuse. Missing values stay blank. The fitted position may include extrapolation.</p>
+</section>
+<section><div class="row"><h2>Public data</h2><button id="export" disabled>Save public JSON</button></div>
+<p>Export all available seconds, including submitted orbit coefficients and frozen forecast pairs. Readings before archiving began may have gaps. Older clients do not send separate raw coordinates.</p>
+<p id="progress" role="status"></p></section>
+<footer>Coordinates use signed degrees, north and east positive. JSON uses seconds, metres and metres per second. Forecast arrays contain latitude, longitude and altitude, in that order.</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const query=new URLSearchParams(location.search);
+const number=n=>Number.isInteger(n)&&n>0&&n<1000;
+const flight=number(Number(query.get('flight')))?Number(query.get('flight')):16;
+const replay=query.get('replay')==='1';
+const label='Flight '+flight;
+const href=(id,player)=>'/archive?flight='+id+(player?'&replay=1':'');
+$('title').textContent=label+(replay?' replay':' archive');
+document.title=$('title').textContent+' · Starship Fleet Tracker';
+$('replay').hidden=$('note').hidden=!replay;
+$('compareNote').hidden=flight!==16;
+$('openReplay').href=href(flight,true);
+$('flight').onchange=()=>{location.href=href(Number($('flight').value),replay)};
+async function listFlights(){
+ const {flights}=await read({flights:1});
+ const ids=new Set([flight]);
+ for(const f of flights)if(number(f.flight)&&f.readings>0)ids.add(f.flight);
+ for(const id of [...ids].sort((a,b)=>b-a))$('flight').add(new Option('Flight '+id,String(id)));
+ $('flight').value=String(flight);
+ $('flightChoice').hidden=ids.size<2;
+}
+const clock=t=>'T+'+new Date(t*1000).toISOString().slice(11,19);
+const fmt=(n,k=3)=>Number.isFinite(n)?n.toFixed(k):'';
+const coords=a=>a?fmt(a[0])+'°, '+fmt(a[1])+'°':'';
+const dist=(a,b)=>{
+ const r=Math.PI/180;
+ return 12742*Math.asin(Math.min(1,Math.hypot(Math.sin((a[0]-b[0])*r/2),Math.sqrt(Math.cos(a[0]*r)*Math.cos(b[0]*r))*Math.sin((a[1]-b[1])*r/2))));
+};
+const saved=[
+ [36000,[-4.970213824085473,-22.61808351783941],[-5.101728406323419,-22.864389983133403]],
+ [43200,[28.129297869703315,71.02817511511239],[28.161000099580253,70.68377112511132]]
+];
+function table(id,heads,rows){
+ const root=$(id);root.replaceChildren();if(!rows.length)return;
+ const sc=document.createElement('div'),grid=document.createElement('table');
+ sc.className='scroll';sc.append(grid);root.append(sc);
+ [heads,...rows].forEach((row,i)=>{
+  const tr=grid.insertRow();
+  for(const value of row){
+   const td=document.createElement(i?'td':'th');td.textContent=value;tr.append(td);
+  }
+ });
+}
+function save(name,data){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+ a.download=name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+const local=new Map();
+function readPC(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open('starship-webcast');
+  req.onupgradeneeded=()=>{req.transaction.abort();resolve([])};
+  req.onerror=req.onblocked=()=>reject(Error('Browser storage unavailable.'));
+  req.onsuccess=()=>{
+   const db=req.result;
+   try{
+    const tx=db.transaction('seconds','readonly');
+    const records=tx.objectStore('seconds').getAll(IDBKeyRange.bound([flight,0],[flight,86399]));
+    tx.oncomplete=()=>resolve(records.result);
+    tx.onabort=()=>reject(Error('Could not read saved observations.'));
+   }catch(e){reject(e)}finally{db.close()}
+  };
+ });
+}
+async function checkPC(){
+ try{
+  const records=await readPC();
+  for(const {id,t,r} of records){
+   if(id!==flight||!r?.fix||r.launch||!Number.isInteger(t)||![r.fix.lat,r.fix.lon,r.alt,r.speed].every(Number.isFinite))continue;
+   local.set(t,{t,raw:[r.fix.lat,r.fix.lon],alt:r.alt,speed:r.speed,score:r.fix.score,large:!!r.fix.large});
+  }
+  const times=[...local.keys()];
+  $('localStatus').textContent=times.length?times.length.toLocaleString()+' direct fixes · '+clock(times[0])+' to '+clock(times.at(-1)):'No saved '+label+' globe fixes in this browser profile.';
+  const rows=flight!==16?[]:saved.map(([t,f,b])=>{
+   const p=local.get(t);
+   if(!p){
+    const near=times.reduce((a,x)=>a===null||Math.abs(x-t)<Math.abs(a-t)?x:a,null);
+    return [clock(t),near===null?'No fix':'No fix · nearest '+clock(near),'','',''];
+   }
+   return [clock(t),coords(p.raw),fmt(p.alt/1000,1),fmt(dist(f,p.raw),2),fmt(dist(b,p.raw),2)];
+  });
+  table('localRows',['Mission time','Raw globe','Alt. km','Full Δ km','Fallback Δ km'],rows);
+  $('localExport').disabled=!local.size;
+  $('localExport').onclick=()=>save('flight-'+flight+'-local-globe',{flight,observations:[...local.values()]});
+ }catch{$('localStatus').textContent='This browser could not open the local observation store.'}
+}
+async function read(params){
+ const res=await fetch('/archive/data?'+new URLSearchParams(params.flights?params:{...params,flight}),{cache:'no-store'});
+ if(!res.ok)throw Error('Public archive unavailable.');
+ const page=await res.json();
+ if(!params.flights&&page.flight!==flight)throw Error('Unexpected flight.');
+ return page;
+}
+async function range(from,to,type,report){
+ let after=0,rows=[];
+ do{
+  const page=await read({from,to,type,after});
+  rows.push(...page.rows);if(report)report(rows.length);
+  if(page.next!==null&&page.next<=after)throw Error('Invalid cursor');
+  after=page.next;
+ }while(after!==null);
+ return rows;
+}
+let request=0;
+async function lookup(){
+ const seq=++request;
+ $('readings').replaceChildren();$('runs').replaceChildren();$('runNote').textContent='';$('picked').textContent='';
+ const text=$('time').value.trim();
+ if(!/^([01]?\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(text)){
+  $('publicStatus').textContent='Use hours, minutes and seconds, for example 10:00:00.';return;
+ }
+ const t=text.split(':').reduce((a,b)=>60*a+Number(b),0),start=t-t%60;
+ await pc;
+ if(seq!==request)return;
+ const here=local.get(t);
+ $('picked').textContent=clock(t)+' · '+(here?'Local globe '+coords(here.raw):'No exact local fix');
+ $('publicStatus').textContent='Checking shared readings…';
+ try{
+  const [points,runs]=await Promise.all([range(t,t,'readings'),range(start,start+59,'forecasts')]);
+  if(seq!==request)return;
+  $('publicStatus').textContent=points.length?'Public readings at this second':'No public reading saved for this second.';
+  table('readings',['Stream','Raw globe','Shared position','Source','Alt. km','Speed m/s','Fix age s'],points.map(({sample:p,stream,raw})=>
+    [stream,coords(raw),p.lat==null?'':coords([p.lat,p.lon]),p.map===3?'Orbit fit':p.lat!=null?'Globe estimate':'Gauges',fmt(p.alt/1000,1),fmt(p.speed,1),p.age??'']));
+  $('runNote').textContent=runs.length?'Frozen forecasts issued during this minute. Each pair used the same reading.':'No paired forecast saved in this minute.';
+  table('runs',['Stream','Issued','Target','Full fit','Fallback','Alt. km · full / fallback'],runs.flatMap(row=>row.forecast.map(f=>[row.stream,clock(row.issued),clock(f.t),coords(f.full),coords(f.fallback),fmt(f.full[2]/1000,1)+' / '+fmt(f.fallback[2]/1000,1)])));
+ }catch{$('publicStatus').textContent='Public archive unavailable. Local checks still work.'}
+}
+const pc=checkPC();
+$('lookup').onsubmit=e=>{e.preventDefault();lookup()};
+function pick(s){$('time').value=s;lookup()}
+for(const b of document.querySelectorAll('[data-time]'))b.onclick=()=>pick(b.dataset.time);
+async function summary(){
+ const d=await read({});
+ $('summary').textContent=d.readings?d.readings.toLocaleString()+' shared readings · '+clock(d.first)+' to '+clock(d.last)+' · '+(d.forecasts?.runs||0).toLocaleString()+' forecast runs':'Waiting for shared readings.';
+ for(const b of document.querySelectorAll('[data-time]')){
+  const t=Number(b.dataset.time.split(':')[0])*3600;
+  b.hidden=flight!==16&&(!d.readings||t<d.first||t>d.last);
+ }
+ $('latest').disabled=$('export').disabled=!d.readings;
+ $('openReplay').hidden=replay||!d.readings;
+ return d;
+}
+$('latest').onclick=async()=>{try{const d=await summary();if(d.last!=null)pick(clock(d.last).slice(2))}catch{$('publicStatus').textContent='Could not update public time.'}};
+$('export').onclick=async()=>{
+ $('export').disabled=true;
+ try{
+  const d=await summary();$('export').disabled=true;
+  const get=type=>range(d.first,d.last,type,n=>$('progress').textContent='Loading '+type+' · '+n.toLocaleString());
+  const readings=await get('readings'),forecasts=await get('forecasts');
+  save('flight-'+flight+'-public-archive',{flight,readings,forecasts});
+  $('progress').textContent='Exported '+readings.length.toLocaleString()+' readings and '+forecasts.length.toLocaleString()+' forecast runs.';
+ }catch{$('progress').textContent='Export interrupted. Please retry.'}finally{$('export').disabled=false}
+};
+// Overview bins provide a light world track. The cursor and readouts
+// always use full-resolution archive rows. Never interpolate across a loss.
+const located=p=>!!p&&Number.isFinite(p[3])&&Number.isFinite(p[4])&&Math.abs(p[3])<=90&&Math.abs(p[4])<=180;
+const validPoint=p=>Array.isArray(p)&&p.length===5&&Number.isInteger(p[0])&&
+ [p[1],p[2]].every(Number.isFinite)&&(located(p)||p[3]===null&&p[4]===null);
+async function points(from,to,step){
+ const result=await read({replay:1,from,to,step});
+ if(!Array.isArray(result.points))throw Error('No replay data.');
+ return result.points.filter(p=>validPoint(p)&&p[0]>=from&&p[0]<=to).sort((a,b)=>a[0]-b[0]);
+}
+const windows=new Map(),pending=new Map(),windowSize=1200;
+const windowStart=t=>Math.floor(t/windowSize)*windowSize;
+let first=0,last=0,cursor=0,step=1,overview=[],geo=[],limit=90;
+let running=false,frame=0,requested=0,timer=0,previous=0,elapsed=0;
+function loadWindow(start){
+ if(windows.has(start))return Promise.resolve(windows.get(start));
+ if(pending.has(start))return pending.get(start);
+ const work=points(Math.max(first,start),Math.min(last,start+windowSize-1),1).then(rows=>{
+  const data=new Map(rows.map(p=>[p[0],p]));
+  windows.set(start,data);
+  if(windows.size>8)windows.delete(windows.keys().next().value);
+  return data;
+ }).finally(()=>pending.delete(start));
+ pending.set(start,work);
+ return work;
+}
+const active=t=>windows.get(windowStart(t));
+function nextPoint(t){
+ const rows=active(t);
+ if(rows)for(const time of rows.keys())if(time>t)return time;
+ // Where there is no cached detail the next sampled observation is a
+ // safe destination. It may be later than the very first second back.
+ return overview.find(p=>p[0]>t)?.[0]??(t<last?last:null);
+}
+let w=0,h=0;
+const X=x=>(180+x)/360*w,Y=y=>(limit-y)/(2*limit)*h;
+function context(id){
+ const canvas=$(id),d=Math.min(window.devicePixelRatio||1,3);
+ const width=canvas.clientWidth,height=canvas.clientHeight;
+ canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);
+ const c=canvas.getContext('2d');c.setTransform(d,0,0,d,0,0);return c;
+}
+function resize(){
+ w=$('map').clientWidth;h=$('map').clientHeight;
+ if(!w||!h)return;
+ const c=context('land');context('track');
+ for(const feature of geo){
+  const {type,coordinates}=feature.geometry;
+  if(type!=='Polygon'&&type!=='MultiPolygon')continue;
+  c.beginPath();
+  for(const polygon of type==='Polygon'?[coordinates]:coordinates){
+   for(const ring of polygon){
+    let lastX=null;
+    for(const [x,y] of ring){
+     if(lastX===null||Math.abs(lastX-x)>180)c.moveTo(X(x),Y(y));
+     else c.lineTo(X(x),Y(y));
+     lastX=x;
+    }
+    c.closePath();
+   }
+  }
+  c.fillStyle=feature.properties?.water?'#081728':'#213a4b';c.fill('evenodd');
+ }
+ c.lineWidth=.7;c.strokeStyle='rgba(148,184,201,.18)';c.beginPath();
+ for(let x=-150;x<180;x+=30){c.moveTo(X(x),0);c.lineTo(X(x),h)}
+ for(let y=-60;y<=60;y+=30){c.moveTo(0,Y(y));c.lineTo(w,Y(y))}
+ c.stroke();
+ const strip=context('coverage'),width=$('coverage').clientWidth,bin=width/(last-first+1);
+ strip.fillStyle='#344354';strip.fillRect(0,0,width,5);
+ for(const p of overview){
+  strip.fillStyle=located(p)?'#52bcbf':'#8294ad';
+  strip.fillRect((p[0]-first)*bin,0,Math.max(1,step*bin),5);
+ }
+ draw(active(cursor)?.get(cursor));
+}
+function draw(point){
+ if(!w||!h)return;
+ const c=$('track').getContext('2d');
+ c.clearRect(0,0,w,h);
+ // Independent dots avoid long paths across missing bins and the date line.
+ const size=w>500?2.6:1.6;
+ for(const p of overview){
+  if(!located(p))continue;
+  c.fillStyle=p[0]<=cursor&&p[0]>=cursor-5400?'#69e6eb':'#99c9de66';
+  c.fillRect(X(p[4])-size/2,Y(p[3])-size/2,size,size);
+ }
+ // Continuous strokes only connect adjacent archive seconds.
+ const rows=active(cursor);
+ let prev=null;
+ c.beginPath();c.lineWidth=2;c.strokeStyle='#64e5e6';
+ if(rows)for(const p of rows.values()){
+  if(p[0]>cursor)break;
+  if(!located(p))continue;
+  if(prev&&prev[0]+1===p[0]&&Math.abs(p[4]-prev[4])<180)c.lineTo(X(p[4]),Y(p[3]));
+  else c.moveTo(X(p[4]),Y(p[3]));
+  prev=p;
+ }
+ c.stroke();
+ if(!located(point))return;
+ for(const x of [X(point[4]),X(point[4])+w,X(point[4])-w]){
+  if(x< -16||x>w+16)continue;
+  const y=Y(point[3]);
+  c.beginPath();c.arc(x,y,12,0,Math.PI*2);c.fillStyle='#7ee8ed40';c.fill();
+  c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fillStyle='#fff';c.fill();c.strokeStyle='#078995';c.lineWidth=2.5;c.stroke();
+ }
+}
+function status(text,gap=false){
+ if($('playStatus').textContent!==text)$('playStatus').textContent=text;
+ $('playStatus').dataset.gap=String(gap);
+}
+function render(loading=false){
+ const p=active(cursor)?.get(cursor);
+ if(located(p)&&Math.abs(p[3])>limit){
+  limit=90;$('map').style.aspectRatio=2;resize();
+ }
+ $('now').textContent=clock(cursor);
+ $('height').textContent=p?(p[1]<1000?fmt(p[1],0)+' m':fmt(p[1]/1000,1)+' km'):'—';
+ $('speed').textContent=p?fmt(p[2],0)+' m/s':'—';
+ $('fix').textContent=located(p)?fmt(p[3],2)+'°, '+fmt(p[4],2)+'°':'—';
+ $('seek').value=cursor;$('seek').setAttribute('aria-valuetext',clock(cursor));
+ $('back').disabled=cursor<=first;$('next').disabled=cursor>=last;
+ $('inspect').disabled=loading;$('jump').hidden=loading||!!p||cursor===last;
+ status(loading?'Loading readings…':!p?'Gap in shared readings':!located(p)?'Gauges only':'Community estimate',!loading&&!p);
+ draw(p);
+}
+function pause(){
+ running=false;cancelAnimationFrame(frame);$('play').textContent='Play';
+}
+function seek(t,manual=false){
+ if(manual)pause();
+ clearTimeout(timer);
+ const serial=++requested;
+ cursor=Math.max(first,Math.min(last,Math.floor(t)));
+ $('retry').hidden=true;
+ const start=windowStart(cursor);
+ if(active(cursor)){
+  render();
+  if(running&&cursor-start>windowSize/2&&start+windowSize<=last)loadWindow(start+windowSize).catch(()=>{});
+  return;
+ }
+ render(true);
+ const fetchRows=()=>loadWindow(start).then(()=>{
+  if(serial!==requested)return;
+  render();previous=performance.now();
+  if(running)frame=requestAnimationFrame(tick);
+ }).catch(()=>{
+  if(serial!==requested)return;
+  pause();status('Readings unavailable.',true);
+  $('retry').hidden=false;$('retry').onclick=()=>seek(cursor,true);
+ });
+ if(manual)timer=setTimeout(fetchRows,110);else fetchRows();
+}
+function tick(now){
+ if(!running||!active(cursor))return;
+ elapsed+=Math.min(250,Math.max(0,now-previous))*Number($('rate').value)/1000;previous=now;
+ const seconds=Math.floor(elapsed);
+ if(seconds){elapsed-=seconds;seek(cursor+seconds)}
+ if(cursor===last){pause();return}
+ if(active(cursor))frame=requestAnimationFrame(tick);
+}
+$('play').onclick=()=>{
+ if(running){pause();return}
+ running=true;$('play').textContent='Pause';
+ elapsed=0;previous=performance.now();
+ seek(cursor===last?first:cursor);
+ if(active(cursor))frame=requestAnimationFrame(tick);
+};
+$('seek').oninput=e=>seek(Number(e.target.value),true);
+$('back').onclick=()=>seek(cursor-30,true);
+$('next').onclick=()=>seek(cursor+30,true);
+$('jump').onclick=()=>seek(nextPoint(cursor)??cursor,true);
+$('inspect').onclick=()=>{
+ pause();pick(clock(cursor).slice(2));
+ $('lookup').scrollIntoView({block:'center'});$('time').focus({preventScroll:true});
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+async function prepare(d){
+ if(!d.readings){status('No readings for this flight yet.');return}
+ first=d.first;last=d.last;step=Math.max(1,Math.ceil((last-first+1)/1200));
+ overview=await points(first,last,step);
+ if(!overview.length)throw Error('No archived positions.');
+ $('seek').min=first;$('seek').max=last;
+ $('start').textContent=clock(first);$('end').textContent=clock(last);
+ const start=overview.find(located)?.[0]??first;
+ // Prefer the first available position. Leave preceding gauges accessible.
+ if(step===1)for(const p of overview){
+  const k=windowStart(p[0]);
+  if(!windows.has(k))windows.set(k,new Map());
+  windows.get(k).set(p[0],p);
+ }
+ await loadWindow(windowStart(start));
+ $('seek').disabled=$('play').disabled=first===last;
+ limit=Math.min(90,Math.max(66,...overview.filter(located).map(p=>Math.abs(p[3])+4)));
+ if(limit>66)$('map').style.aspectRatio=180/limit;
+ seek(start);resize();
+ new ResizeObserver(resize).observe($('map'));
+ fetch('/map-land.json').then(r=>r.json()).then(data=>{
+  if(!Array.isArray(data.features))throw Error();
+  geo=data.features;resize();
+ }).catch(()=>$('geo').textContent='Coastlines unavailable');
+}
+async function init(){
+ $('retry').hidden=true;
+ try{
+  const d=await summary();
+  if(replay){
+   status('Loading replay…');await prepare(d);
+   if(d.readings)$('time').value=clock(cursor).slice(2);
+  }else if(flight!==16&&d.readings)$('time').value=clock(d.first).slice(2);
+ }catch{
+  if(replay){
+   status('Could not load this replay.',true);
+   $('retry').hidden=false;$('retry').onclick=init;
+  }else $('summary').textContent='Public history unavailable.';
+ }
+ lookup();
+}
+listFlights().catch(()=>{});
+init();
+</script></body></html>

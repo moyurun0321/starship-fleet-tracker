@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starship Fleet | SpaceX Telemetry</title>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoZYd5oC0SS5Z4=" crossorigin="">
+<style>
+:root{color-scheme:dark;--bg:#090e17;--card:#131e2d;--edge:#304156;--muted:#9bb0c7;--text:#eef5ff;--cyan:#6bcfff;--mint:#74e5c0;--gold:#ffd085}*{box-sizing:border-box}body{background:var(--bg);color:var(--text);font:14px/1.5 system-ui,Segoe UI,sans-serif;margin:0}header,footer{padding:20px clamp(16px,3vw,40px)}header{border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}h1{font-size:clamp(23px,3vw,32px);margin:0;letter-spacing:-.03em}h1 span{color:var(--cyan)}p{margin:5px 0}.muted,small{color:var(--muted)}.pill{padding:7px 13px;border:1px solid var(--edge);border-radius:50px;color:var(--gold);font-size:12px}.pill.ok{color:var(--mint)}main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:18px;padding:20px clamp(16px,3vw,40px);max-width:1700px;margin:auto}.card{border:1px solid var(--edge);background:var(--card);border-radius:14px;overflow:hidden}.card header{padding:12px 16px;border-bottom:1px solid var(--edge);font-size:13px;font-weight:700}.maparea{position:relative;height:min(72vh,720px);min-height:460px}#map{height:100%;width:100%;background:#101a28}.mapnote{position:absolute;bottom:16px;left:16px;right:16px;z-index:500;max-width:420px;background:#102033e8;border:1px solid var(--edge);border-radius:9px;padding:10px;color:var(--text);font-size:12px;pointer-events:none}.side{display:grid;align-content:start;gap:18px}.body{padding:15px 17px}select,input,textarea,button{font:inherit;border-radius:8px;padding:10px;background:#0a1422;color:var(--text);border:1px solid var(--edge)}select,input,textarea{width:100%}textarea{min-height:95px;resize:vertical}button{background:#1e405c;cursor:pointer}button:hover{background:#275775}button:disabled{opacity:.5}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.field{margin:0 0 11px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.value{font-size:19px;font-weight:650;font-variant-numeric:tabular-nums}.label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}.full{grid-column:1/-1}.fleet{max-height:220px;overflow:auto;display:grid;gap:5px}.fleet button{display:flex;align-items:center;justify-content:space-between;text-align:left;background:#101f30}.fleet button[aria-pressed=true]{border-color:var(--cyan);background:#1c3b53}.notice{background:#102033;border:1px solid var(--edge);padding:9px 11px;border-radius:8px;font-size:12px;overflow-wrap:anywhere}.notice.error{border-color:#b25b56;color:#ffc5c0}a{color:var(--cyan)}footer{font-size:12px;color:var(--muted)}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#1a2b3e;color:white}.leaflet-container a{color:#2684c1}@media(max-width:900px){main{grid-template-columns:1fr}.maparea{height:52vh;min-height:350px}}
+#missionTimer{font-size:clamp(1.5rem,3vw,2rem);line-height:1.35;margin:2px 0 4px}
+#milestoneList{padding:0;list-style:none;max-height:230px;overflow:auto;margin:.65rem 0}
+#milestoneList li{display:grid;grid-template-columns:5.7rem 1fr;gap:.45rem;padding:.3rem .45rem;border-bottom:1px solid var(--edge)}
+#milestoneList time{font-variant-numeric:tabular-nums;color:var(--muted)}
+#milestoneList li[aria-current=true]{background:#1c3b53;border-radius:5px}
+#missionName{font-weight:650;font-size:1rem}
+
+html,body{height:100%;overflow:hidden}
+body{display:grid;grid-template-rows:auto minmax(0,1fr)}
+body>header{padding-block:10px}
+body>header p{margin-block:0}
+main{width:100%;min-height:0;margin:0 auto;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);padding-block:12px;gap:12px}
+main>section{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.maparea{height:100%;min-height:0}
+.side{min-height:0;gap:8px;grid-template-rows:auto auto auto auto}
+.card header{padding:7px 12px}
+.side .body{padding:6px 11px}
+.vehicle-panel .field{margin:0}
+.vehicle-panel label{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+.vehicle-panel select{padding:5px 8px}
+.mission-panel .row{align-items:center}
+#demoControls:not([hidden]){display:flex;align-items:center;gap:7px;margin-top:4px}
+#demoControls select{width:auto;padding:3px 7px}
+#replaySeek{padding:0;margin:4px 0 0}
+#replaySource{font-size:.72rem}
+.vehicle-readout .position-mode{color:var(--gold)}
+.mission-panel button,.dashboard-actions button,dialog header button{padding:4px 9px}
+#missionTimer{margin:0}
+#missionDetail{margin:0 0 4px}
+.dashboard-actions{display:flex;gap:8px}
+.comparisons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.comparisons>.vehicle-readout:only-child,.comparisons>p{grid-column:1/-1}
+.vehicle-readout{border:1px solid var(--edge);border-radius:8px;padding:6px 8px;min-width:0}
+.vehicle-readout h3{margin:0;color:var(--vehicle-color);font-size:.87rem;overflow-wrap:anywhere}
+.vehicle-readout dl{margin:3px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 4px;font-size:.75rem}
+.vehicle-readout dt{color:var(--muted)}
+.vehicle-readout dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.vehicle-readout a,.vehicle-readout small{display:block;font-size:.72rem}
+dialog.card{width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 32px);color:var(--text);padding:0;overflow:auto}
+dialog::backdrop{background:#0009}
+dialog>header{position:sticky;top:0;background:var(--card);z-index:1}
+@media(max-width:720px){
+ body>header{padding:5px 10px;gap:4px}
+ body>header p{display:none}
+ main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:6px 8px;gap:5px}
+ .side{gap:4px}
+ .card header{padding:3px 7px}
+ .side .body{padding:4px 6px}
+ #missionTimer{font-size:1.2rem}
+ .mission-panel #missionName{font-size:.82rem}
+ .mission-panel #missionDetail,.mission-panel .row{font-size:.72rem}
+ .mapnote{bottom:12px;left:6px;right:6px;padding:4px;font-size:.68rem}
+}
+@media(max-height:600px){
+ .side{gap:4px}
+ .side .body{padding-block:3px}
+ .side .card header{padding-block:3px}
+ #missionTimer{font-size:1.25rem}
+}
+
+/* Flight console: restrained monochrome surfaces keep telemetry colors legible. */
+:root{--bg:#08090b;--card:#0d1014;--edge:#343a42;--muted:#a4adb7;--text:#f6f7f8;--cyan:#78d8ff;--gold:#ffce83}
+body{font-family:Arial,Helvetica,sans-serif;font-size:14px}
+body>header{background:#050607}
+h1{letter-spacing:.14em;font-size:clamp(17px,2.1vw,28px);font-weight:800}
+h1 span{color:inherit}
+body>header p{font-size:.74rem;letter-spacing:.08em}
+.card,.vehicle-readout{border-radius:0}
+.card header{letter-spacing:.12em;font-size:.68rem;background:#0b0d10}
+button,select,input,textarea{border-radius:0;background:#11151a}
+button{color:var(--text);border-color:#626a75;text-transform:uppercase;letter-spacing:.08em;font-size:.7rem;font-weight:700;transition:background .16s,color .16s}
+button:hover{background:#f6f7f8;color:#08090b}
+.pill{border-radius:0;letter-spacing:.08em}
+#missionTimer,.vehicle-readout dd{font-family:ui-monospace,Consolas,monospace}
+#missionTimer{font-weight:500;letter-spacing:.025em}
+.mapnote{background:#090c10e8;border-radius:0}
+#map{background:#141a20}
+#map .leaflet-imagery-pane img{filter:brightness(.88) saturate(.9)}
+
+#map .leaflet-control-attribution{background:#13181de8;color:#a4adb7}
+#map .leaflet-control-attribution a,.leaflet-container a{color:#b9d8e8}
+#map .leaflet-control-zoom a{background:#11151a;color:#f6f7f8}
+.vehicle-readout a{color:var(--muted)}
+.scene-wrap{position:relative;height:330px;background:radial-gradient(ellipse at 50% 38%,#182a38,#08090b 72%);overflow:hidden;border-top:1px solid var(--edge)}
+.scene-wrap canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.scene-wrap canvas:active{cursor:grabbing}
+.scene-label{position:absolute;top:10px;left:10px;right:10px;pointer-events:none;display:flex;justify-content:space-between;gap:8px}
+.scene-label span{font-size:.68rem;background:#08090be8;border:1px solid #343a42;padding:5px 7px}
+.scene-help{position:absolute;bottom:8px;left:10px;right:10px;text-align:center;color:#c3cbd3;font-size:.65rem;pointer-events:none;text-shadow:0 1px 3px #000}
+.scene-fallback{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;color:#c3cbd3}
+.scene-fallback[hidden]{display:none}
+.scene-info{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px}
+.scene-info .method{grid-column:1/-1}
+.scene-badge{font-size:.65rem;border:1px solid #55768a;color:#b6e9ff;padding:2px 6px;display:inline-block}
+.stream-stage{position:relative;background:#050607;line-height:0;min-height:110px}
+.stream-stage video{display:block;width:100%;height:auto;min-height:110px;max-height:260px;object-fit:contain;background:#050607}
+.stream-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.stream-controls{padding:9px 10px;display:grid;gap:8px}
+.stream-status{font-size:.72rem;color:var(--muted)}
+.stream-status.active{color:#9ce7cb}
+.stream-status.error{color:#ffb3a9}
+@media(max-width:900px){.scene-wrap{height:380px}}
+@media(max-width:560px){.scene-wrap{height:300px}.scene-info{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><h1>STARSHIP <span>FLEET</span></h1><p class="muted">All reported ships and boosters · Automatic future-vehicle discovery · v__APP_VERSION__</p></div><span id="status" class="pill">NO DATA LOADED</span></header>
+<main><section class="card"><header>GEOGRAPHIC POSITION · Reported location and estimated orbital path</header><div class="maparea"><div id="map"></div><div class="mapnote" id="mapNote">Load telemetry to plot reported positions. If the upstream feed is empty, no vehicles will appear.</div></div></section>
+<div class="side">
+<section class="card mission-panel">
+  <header>MISSION CLOCK</header>
+  <div class="body">
+    <p id="missionName">Starship launch schedule</p>
+    <div class="value" id="missionTimer" role="timer">--:--:--</div>
+    <p class="muted" id="missionDetail">Checking SpaceX’s schedule…</p>
+    <div class="row"><a href="https://www.spacex.com/launches/" target="_blank" rel="noopener">SpaceX launch schedule</a><button id="missionDemo" type="button">Start demo</button><button id="startReplay" type="button">Replay Flight 15</button></div>
+    <a id="replaySource" href="https://stardash.live/" target="_blank" rel="noopener" hidden>Flight 15 recordings from StarDash</a>
+    <div id="demoControls" hidden>
+      <label for="demoRate">Speed</label>
+      <select id="demoRate"><option value="1">1×</option><option value="10" selected>10×</option><option value="60">60×</option><option value="300">300×</option><option value="1200">1200×</option></select>
+      <button id="demoPause" type="button">Pause</button>
+    </div>
+    <input id="replaySeek" type="range" step="1" aria-label="Flight 15 replay position" hidden>
+  </div>
+</section>
+<dialog class="card" id="milestonePanel">
+ <header>FLIGHT MILESTONES <button type="button" data-close="milestonePanel">Close</button></header>
+ <div class="body">
+   <p id="milestoneStatus">Checking SpaceX’s mission page…</p>
+   <ol id="milestoneList"></ol>
+   <a id="milestoneSource" target="_blank" rel="noopener" hidden>SpaceX mission page</a>
+ </div>
+</dialog>
+<section class="card vehicle-panel"><header>VEHICLE SELECTOR</header><div class="body"><div class="field"><label for="vehicle">Vehicle to inspect</label><select id="vehicle"><option value="all">All reported vehicles</option></select></div></div></section>
+<section class="card telemetry-panel"><header>VEHICLE TELEMETRY</header><div id="vehicleTelemetry" class="body comparisons"></div></section>
+<section class="card vehicle-panel"><header>INTERACTIVE 3D VEHICLE VIEW · ESTIMATED POSE</header><div class="scene-wrap"><canvas id="scene3d" aria-label="Interactive 3D Starship or Super Heavy model"></canvas><div class="scene-label"><span id="sceneCount">No reported vehicle</span><span>Drag to rotate · scroll to zoom</span></div><div id="sceneFallback" class="scene-fallback" hidden>3D rendering is unavailable in this browser.</div><div class="scene-help">Only reported feed objects appear. Spacing is for viewing, not geographic distance.</div></div><div class="scene-info"><div><div class="label">Estimated direction</div><div class="metric" id="attitudeLabel">Awaiting position fixes</div></div><div><div class="label">Model status</div><div id="attitudeSource"><span class="scene-badge">ILLUSTRATIVE</span></div></div><p class="method">The feed has no measured body attitude. Livestream mode tracks two marked image points and aligns the model to their projected axis; depth and full pitch/yaw/roll remain unknown. Without a visual track, two successive positions provide the flight-path fallback.</p></div></section>
+<section class="card livestream-panel"><header>LIVESTREAM VISUAL POSE SOURCE</header><div class="stream-stage"><video id="livePreview" muted playsinline></video><canvas id="streamOverlay" aria-hidden="true"></canvas><div id="streamFallback" class="scene-fallback">Open the webcast in another tab, then connect that tab here.</div></div><div class="stream-controls"><div class="row"><button id="startVisualCapture" type="button">Connect webcast tab</button><button id="markAxis" type="button" disabled>Mark nose and tail</button><button id="stopVisualCapture" type="button" hidden>Stop capture</button></div><p id="streamStatus" class="stream-status">Frames are analyzed locally and are not saved or uploaded.</p><p class="method">After connecting, select the webcast tab in the browser prompt. Choose one telemetry vehicle, then mark the nose and tail in the preview. The tracker follows that image axis while the scene stays visible. This gives a 2D camera projection; depth and true 3-axis attitude remain unknown.</p></div></section>
+<div class="dashboard-actions"><button type="button" id="openMilestones">Flight milestones</button><button type="button" id="openSettings">Tracker settings</button></div>
+</div></main>
+<dialog class="card" id="settingsPanel"><header>TRACKER SETTINGS <button type="button" data-close="settingsPanel">Close</button></header><section><header>MAP PROVIDER</header><div class="body"><div class="field"><label for="mapsKey">Google Maps JavaScript API key (optional)</label><input id="mapsKey" type="password" placeholder="Browser-restricted API key" autocomplete="off"></div><div class="row"><button id="enableGoogle">Enable Google Maps</button><button id="useLeaflet">Use default map</button></div><p class="muted">The default map needs no key. To enable Google Maps, configure Maps JavaScript API and restrict the key to the published website domain. The key remains in this tab. Google Maps instances and markers remain mounted between updates.</p></div></section><section class="card"><header>SPACEX TELEMETRY FEED</header><div class="body"><div class="field"><label for="feedUrl">Browser-accessible feed URL (deploy proxy below)</label><input id="feedUrl" placeholder="https://your-worker.workers.dev/" autocomplete="url"></div><div class="row"><button id="fetch">Fetch telemetry</button><button id="sample">Start demo</button></div><p><label><input style="width:auto" type="checkbox" id="auto"> Auto-refresh every 10 seconds</label></p><div class="field"><label for="raw">Or paste original SpaceX JSON / compatible JSON</label><textarea id="raw" placeholder='{"metadata":{},"ship42":{"current":{"latitude":17.3,"longitude":152.7}}}'></textarea></div><div class="row"><button id="parse">Plot JSON</button><button id="import">Import JSON file</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="muted">The SpaceX source blocks cross-origin browser requests. Set up the included proxy before enabling live fetching. This page stores timestamped samples in this browser only. Collection stops when the browser closes; export a copy to preserve it. No server-side archive is configured yet.</p><p id="notice" class="notice">Ready. Enter your proxy URL, or test with demonstration data.</p><div class="row"><button id="export">Export collected history</button><button id="clear">Clear local history</button></div><small id="histCount">0 saved samples</small><p id="recordingState" class="scene-badge">LOCAL RECORDER · STARTING</p></div></section>
+<footer>Source: SpaceX public Starship tracker JSON, via your own proxy. GPS time is converted using the GPS epoch and the current 18-second GPS–UTC offset. Orbital forecasts use saved telemetry and an Earth gravity model that accounts for oblateness. Vehicle IDs are discovered from feed keys; future vehicles appear only when SpaceX publishes telemetry for them. This page is an independent viewer and is not affiliated with SpaceX.</footer></dialog>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/three.min.js" crossorigin="anonymous"></script>
+<script>
+'use strict';
+/* INLINE_ORBIT */
+const $=id=>document.getElementById(id), ORIGIN=315964800, LEAPS=18;
+const num=v=>v===null||v===undefined||v===''?null:(Number.isFinite(Number(v))?Number(v):null);
+const valid=(a,b)=>a!==null&&b!==null&&Math.abs(a)<=90&&Math.abs(b)<=180;
+const ts=v=>v===null?null:new Date((v+ORIGIN-LEAPS)*1000);
+const ageText=t=>t===null?'Time unavailable':`${Math.round((Date.now()-t.getTime())/1000).toLocaleString()} s since reported sample`;
+const dateText=t=>t?.toString()!=='Invalid Date'&&t?new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'medium',hourCycle:'h23'}).format(t)+' local':'—';
+const metText=v=>v===null||v<0?'—':'T+'+[Math.floor(v/3600),Math.floor(v/60)%60,Math.floor(v%60)].map(x=>String(x).padStart(2,'0')).join(':');
+const state={vehicles:[],selected:'all',map:null,layers:null,history:{},timer:null,hadError:false,provider:'leaflet',markers:new Map(),routes:new Map(),mapCentered:false,googleMap:null,googleMarkers:new Map(),googleRoutes:new Map(),googleLoading:false};
+const scene3d={renderer:null,scene:null,camera:null,models:null,items:new Map(),theta:.55,phi:1.05,radius:11,drag:null,layout:''};
+const visualPose={stream:null,tracking:false,marking:false,vehicleId:null,points:[],templates:[],angle:null,confidence:0,frame:null,canvas:null,ctx:null,timer:null};
+try{state.history=JSON.parse(localStorage.getItem('starship-fleet-history-v1')||'{}')||{}}catch{state.history={}}
+try{const u=localStorage.getItem('starship-fleet-url');if(u)$('feedUrl').value=u}catch{}
+function notice(s,error=false){$('notice').textContent=s;$('notice').className='notice'+(error?' error':'')}
+function isVehicleKey(k,v){return k!=='metadata'&&k!=='status'&&k!=='samples'&&v&&typeof v==='object'&&!Array.isArray(v)&&v.current&&typeof v.current==='object'}
+function vehicleName(id, fallback) {
+ const match = /^(ship|s|booster|b|sh|super[ _-]?heavy)[ _-]?(\d+)$/i.exec(id);
+ if (!match) return fallback || id;
+ const label = /^s(?:hip)?$/i.test(match[1]) ? 'Ship' : 'Booster';
+ return `${label} ${match[2]}`;
+}
+function normalize(data){let entries=[];
+ if(Array.isArray(data?.samples)){entries=data.samples.map((s,i)=>[String(s.veh??s.vehicle??s.name??`vehicle${i}`),{current:{latitude:s.lat??s.latitude,longitude:s.lon??s.longitude,altitude:s.alt??s.altitude,mission_time:s.met??s.mission_time,gps_time:s.gps??s.gps_time,speed:s.spd??s.speed}, name:s.name}]);}
+ else if(Array.isArray(data)){entries=data.map((s,i)=>[String(s.veh??s.vehicle??`vehicle${i}`),{current:s.current??s}]);}
+ else if(data&&typeof data==='object'){entries=Object.entries(data).filter(([k,v])=>isVehicleKey(k,v));}
+ else throw Error('Expected a JSON object or array.');
+ return entries.map(([id,body])=>{const s=body.current||{};const lat=num(s.latitude??s.lat),lon=num(s.longitude??s.lon);if(!valid(lat,lon))return null;return {id,name:vehicleName(id,body.name),lat,lon,alt:num(s.altitude??s.alt),met:num(s.mission_time??s.met),gps:num(s.gps_time??s.gps),reportedSpeed:num(s.speed??s.spd)};}).filter(Boolean).sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
+}
+function saveHistory(){try{localStorage.setItem('starship-fleet-history-v1',JSON.stringify(state.history))}catch{notice('Browser storage full. Export your collected history to keep it.')}}
+function collect(list, history) {
+ for (const vehicle of list) {
+   if (vehicle.gps === null || ['__proto__', 'constructor', 'prototype'].includes(vehicle.id)) continue;
+   const samples = history[vehicle.id] ??= [];
+   let saved = samples.find(point => point.gps === vehicle.gps);
+   if (!saved) {
+     saved = { gps: vehicle.gps, lat: vehicle.lat, lon: vehicle.lon, alt: vehicle.alt, met: vehicle.met };
+     samples.push(saved);
+     samples.sort((a, b) => a.gps - b.gps);
+     if (samples.length > 3000) samples.splice(0, samples.length - 3000);
+   }
+   saved.reported_speed_m_s = vehicle.reportedSpeed;
+   const sampleAge = Date.now() - ts(vehicle.gps).getTime();
+   vehicle.orbit = history === demo.history || sampleAge <= 120_000 ? Orbit.fit(samples, vehicle) : null;
+   if (vehicle.orbit) saved.estimated_inertial_velocity_m_s = vehicle.orbit.velocity;
+ }
+ if (history === state.history) { saveHistory(); countHistory(); }
+}
+function countHistory(){const count=Object.values(state.history).reduce((n,a)=>n+a.length,0);$('histCount').textContent=count.toLocaleString()+' saved samples across '+Object.keys(state.history).length+' vehicles';if($('recordingState'))$('recordingState').textContent=`LOCAL RECORDER · ${demo.running?'DEMO':$('auto').checked?'ACTIVE':'PAUSED'} · ${count.toLocaleString()} FIXES`}
+let landRequest;
+let detailedLandRequest;
+function copyOffsets(west, east, pathWest, pathEast) {
+ const first = Math.ceil((west - pathEast) / 360);
+ const last = Math.floor((east - pathWest) / 360);
+ return Array.from({length: Math.max(0, last - first + 1)}, (_, index) => 360 * (first + index));
+}
+function initializeMap() {
+ if (!window.L) {
+   $('mapNote').textContent = 'Map library did not load. Coordinates are still available in the vehicle details.';
+   return;
+ }
+ const map = L.map('map', { preferCanvas: false }).setView([16, -30], 2);
+ state.map = map;
+ const geographyPane = map.createPane('geography');
+ geographyPane.style.zIndex = 250;
+ geographyPane.style.pointerEvents = 'none';
+ const geographyRenderer = L.canvas({pane: 'geography', padding: 0.35});
+ const imageryPane = map.createPane('imagery');
+ imageryPane.style.zIndex = 275;
+ imageryPane.style.pointerEvents = 'none';
+ const imageryMinZoom = 8;
+ const imagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+   pane: 'imagery',
+   minZoom: imageryMinZoom,
+   maxZoom: 21,
+   maxNativeZoom: 19,
+   keepBuffer: 2,
+   attribution: '<a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">Imagery</a> © Esri, Vantor, Earthstar Geographics, GIS User Community',
+ });
+ map.setMaxZoom(21);
+ const basemap = L.layerGroup().addTo(map);
+ state.layers = L.layerGroup().addTo(map);
+ const copies = new Map();
+ let geography, detail, detailPending = false;
+ function updateWorlds() {
+   if (state.map !== map) return;
+   const zoom = map.getZoom();
+   if (zoom >= imageryMinZoom) {
+     if (!map.hasLayer(imagery)) imagery.addTo(map);
+   } else if (map.hasLayer(imagery)) map.removeLayer(imagery);
+   const bounds = map.getBounds();
+   const offsets = copyOffsets(bounds.getWest(), bounds.getEast(), -180, 180);
+   const useDetail = zoom >= 4;
+   if (useDetail && !detail && !detailPending) {
+     detailPending = true;
+     detailedLandRequest ??= fetch('/map-land-detail.json?v=10m').then(response => {
+       if (!response.ok) throw Error('Detailed basemap unavailable');
+       return response.json();
+     }).catch(error => { detailedLandRequest = null; throw error; });
+     detailedLandRequest.then(data => {
+       detail = data;
+       updateWorlds();
+     }).catch(() => { detailPending = false; });
+   }
+   for (const [offset, entry] of copies) {
+     if (!offsets.includes(offset)) {
+       basemap.removeLayer(entry.layer);
+       copies.delete(offset);
+     }
+   }
+   const padded = bounds.pad(0.3);
+   if (geography) for (const offset of offsets) {
+     const detailed = useDetail && detail;
+     const west = padded.getWest() - offset;
+     const east = padded.getEast() - offset;
+     const selected = detailed ? detail.features.filter(({bbox}) => bbox[0] <= east && bbox[2] >= west &&
+       bbox[1] <= padded.getNorth() && bbox[3] >= padded.getSouth()) : null;
+     const previous = copies.get(offset);
+     if (previous && (selected === null
+       ? previous.selected === null
+       : previous.selected?.length === selected.length && selected.every((feature, index) => feature === previous.selected[index]))) continue;
+     if (previous) basemap.removeLayer(previous.layer);
+     const layer = L.geoJSON(detailed ? { type: 'FeatureCollection', features: selected } : geography, {
+       coordsToLatLng: coords => L.latLng(coords[1], coords[0] + offset),
+       renderer: geographyRenderer,
+       pane: 'geography',
+       smoothFactor: detailed ? 0.38 : 0.6,
+       style: feature => ({
+         stroke: false,
+         fillColor: feature.properties?.water ? '#141a20' : '#383f43',
+         fillOpacity: 1,
+         interactive: false,
+       }),
+     }).addTo(basemap);
+     copies.set(offset, { layer, selected });
+   }
+   draw();
+ }
+ map.on('moveend resize', updateWorlds);
+ map.attributionControl.addAttribution('<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>');
+ landRequest ??= fetch('/map-land.json?v=50m').then(response => {
+   if (!response.ok) throw Error('Basemap unavailable');
+   return response.json();
+ }).catch(error => { landRequest = null; throw error; });
+ landRequest.then(data => { geography = data; updateWorlds(); }).catch(() => {
+   map.attributionControl.addAttribution('Coastline data unavailable');
+ });
+}
+function pathSegments(points, maxGap = Infinity) {
+ const segments = [];
+ let previous, segment = [];
+ for (const point of points) {
+   if (previous && point.gps - previous.gps > maxGap) {
+     if (segment.length > 1) segments.push(segment);
+     segment = [];
+   } else if (previous && Math.abs(point.lon - previous.lon) > 180) {
+     const edge = previous.lon > 0 ? 180 : -180;
+     const unwrapped = point.lon + 2 * edge;
+     const fraction = unwrapped === previous.lon ? 0.5 : (edge - previous.lon) / (unwrapped - previous.lon);
+     const crossing = previous.lat + (point.lat - previous.lat) * fraction;
+     segment.push([crossing, edge]);
+     segments.push(segment);
+     segment = [[crossing, -edge]];
+   }
+   segment.push([point.lat, point.lon]);
+   previous = point;
+ }
+ if (segment.length > 1) segments.push(segment);
+ return segments;
+}
+
+function continuousSegments(points, maxGap = Infinity) {
+ const segments = [];
+ let segment = [], previous;
+ for (const point of points) {
+   if (previous && point.gps - previous.gps > maxGap) {
+     if (segment.length > 1) segments.push(segment);
+     segment = [];
+   }
+   const priorLongitude = segment.at(-1)?.[1];
+   const longitude = priorLongitude === undefined ? point.lon :
+     point.lon + 360 * Math.round((priorLongitude - point.lon) / 360);
+   segment.push([point.lat, longitude]);
+   previous = point;
+ }
+ if (segment.length > 1) segments.push(segment);
+ return segments;
+}
+function repeatSegments(segments, west, east) {
+ return segments.flatMap(segment => {
+   const longitudes = segment.map(point => point[1]);
+   return copyOffsets(west, east, Math.min(...longitudes), Math.max(...longitudes))
+     .map(offset => segment.map(([lat, lon]) => [lat, lon + offset]));
+ });
+}
+const maxSmoothingGap = 65;
+const nearLongitude = (longitude, reference) => longitude + 360 * Math.round((reference - longitude) / 360);
+const wrapLongitude = longitude => ((longitude + 540) % 360) - 180;
+
+function monotoneSlope(left, right, before, after) {
+ if (left * right <= 0) return 0;
+ const w1 = 2 * after + before;
+ const w2 = after + 2 * before;
+ return (w1 + w2) / (w1 / left + w2 / right);
+}
+
+function interpolateFix(previous, a, b, next, gps) {
+ const span = b.gps - a.gps;
+ if (!(span > 0 && span <= maxSmoothingGap && gps >= a.gps && gps <= b.gps)) return null;
+ const t = (gps - a.gps) / span;
+ const before = previous ? a.gps - previous.gps : 0;
+ const after = next ? next.gps - b.gps : 0;
+ function interpolate(key, fallback) {
+   const start = a[key];
+   const unwrap = key === 'lon' ? nearLongitude : value => value;
+   const end = unwrap(b[key], start);
+   if (!Number.isFinite(start) || !Number.isFinite(end)) return fallback;
+   const slope = (end - start) / span;
+   const left = before > 0 && before <= maxSmoothingGap && Number.isFinite(previous[key]) ?
+     monotoneSlope((start - unwrap(previous[key], start)) / before, slope, before, span) : slope;
+   const right = after > 0 && after <= maxSmoothingGap && Number.isFinite(next[key]) ?
+     monotoneSlope(slope, (unwrap(next[key], end) - end) / after, span, after) : slope;
+   const value = start + t * (span * left + t * (3 * (end - start) - span * (2 * left + right) +
+     t * (2 * (start - end) + span * (left + right))));
+   return key === 'lon' ? wrapLongitude(value) : value;
+ }
+ return { gps, lat: interpolate('lat', a.lat), lon: interpolate('lon', a.lon),
+   alt: interpolate('alt', a.alt) };
+}
+
+const trailIntervals = new WeakMap();
+function smoothRecordedTrail(samples) {
+ const result = [];
+ for (let index = 0; index < samples.length; index++) {
+   const a = samples[index];
+   const b = samples[index + 1];
+   result.push(a);
+   if (!b) continue;
+   const span = b.gps - a.gps;
+   if (span <= 0 || span > maxSmoothingGap || Math.hypot(b.lat - a.lat, nearLongitude(b.lon, a.lon) - a.lon) < 0.005) continue;
+   const previous = samples[index - 1];
+   const next = samples[index + 2];
+   let cached = trailIntervals.get(a);
+   if (!cached || cached.b !== b || cached.previous !== previous || cached.next !== next) {
+     const intermediate = [0.25, 0.5, 0.75].map(t => interpolateFix(previous, a, b, next, a.gps + span * t));
+     cached = { b, previous, next, intermediate };
+     trailIntervals.set(a, cached);
+   }
+   result.push(...cached.intermediate);
+ }
+ return result;
+}
+
+function vehiclePaths(vehicle, segmentPaths = pathSegments) {
+ const history = (demo.running ? demo.history : state.history)[vehicle.id] ?? [];
+ const firstTime = vehicle.gps - 6 * 3600;
+ const recorded = history.filter(sample => sample.gps >= firstTime && sample.gps <= vehicle.gps);
+ const model = vehicle.orbit ?? vehicle.expiredOrbit;
+ const elapsed = vehicle.forecastAge ?? 0;
+ const grid = model ? Math.min(model.horizon, elapsed) / Orbit.forecastStep : 0;
+ const base = Math.floor(grid);
+ const forecast = model && vehicle.orbit ? [vehicle.interpolated ? model.points[0] : vehicle, ...model.points.slice(base + 1, -1),
+   Orbit.estimate(model, model.horizon)] : [];
+ const estimated = model && elapsed >= 35 ? [...model.points.slice(0, base + 1), vehicle] : [];
+ return [
+   { segments: segmentPaths(smoothRecordedTrail(recorded), maxSmoothingGap), dash: null, opacity: 0.9, weight: 2.5 },
+   { segments: segmentPaths(estimated), dash: '2 6', opacity: 0.62, weight: 2 },
+   { segments: segmentPaths(forecast), dash: '8 7', opacity: 0.45, weight: 1.6 },
+ ];
+}
+function vehicleColor(vehicle) {
+ return /^(?:booster|b[0-9]|sh[0-9]|super[ _-]?heavy)/i.test(vehicle.id) || vehicle.id === 'demo-booster'
+   ? '#ffd085' : '#6bcfff';
+}
+function draw(){
+ const filtered=state.selected==='all'?state.vehicles:state.vehicles.filter(v=>v.id===state.selected);
+ const ids=new Set(filtered.map(v=>v.id));
+ if(state.provider==='google'&&state.googleMap){
+   for(const [id,m] of state.googleMarkers){if(!ids.has(id)){m.setMap(null);state.googleMarkers.delete(id)}}
+   for(const [id,lines] of state.googleRoutes){if(!ids.has(id)){lines.forEach(l=>l.setMap(null));state.googleRoutes.delete(id)}}
+   for(const v of filtered){const point={lat:v.lat,lng:v.lon};let marker=state.googleMarkers.get(v.id);if(!marker){marker=new google.maps.Marker({map:state.googleMap,position:point,title:v.name,icon:{path:google.maps.SymbolPath.CIRCLE,scale:7,fillColor:vehicleColor(v),fillOpacity:1,strokeColor:'#172538',strokeWeight:2}});state.googleMarkers.set(v.id,marker)}else if(marker.getPosition()?.lat()!==v.lat||marker.getPosition()?.lng()!==v.lon)marker.setPosition(point);
+     marker.setIcon({path:google.maps.SymbolPath.CIRCLE,scale:7,fillColor:vehicleColor(v),fillOpacity:v.positionMode?0.15:1,strokeColor:v.positionMode?vehicleColor(v):'#172538',strokeWeight:2});
+     const paths = vehiclePaths(v);
+     const signature = JSON.stringify(paths);
+     const old = state.googleRoutes.get(v.id) ?? [];
+     if (old.signature !== signature) {
+       old.forEach(line => line.setMap(null));
+       const lines = paths.flatMap(path => path.segments.map(segment => {
+         const icons = path.dash ? [{
+           icon: { path: 'M 0,-1 0,1', scale: path.dash.startsWith('2') ? 1 : 3, strokeOpacity: path.opacity },
+           repeat: path.dash.startsWith('2') ? '8px' : '14px',
+         }] : undefined;
+         return new google.maps.Polyline({ map: state.googleMap,
+           path: segment.map(([lat, lng]) => ({ lat, lng })),
+           strokeColor: vehicleColor(v), strokeOpacity: icons ? 0 : path.opacity,
+           strokeWeight: path.weight, icons });
+       }));
+       lines.signature = signature;
+       state.googleRoutes.set(v.id, lines);
+     }
+   }
+   if(filtered.length&&!state.mapCentered){state.googleMap.setCenter({lat:filtered[0].lat,lng:filtered[0].lon});state.googleMap.setZoom(filtered.length===1?5:2);state.mapCentered=true}
+   return;
+ }
+ if (!state.layers) return;
+ if (filtered.length && !state.mapCentered) {
+   state.mapCentered = true;
+   const center = state.map.getCenter().lng;
+   const v = filtered[0];
+   const lon = v.lon + 360 * Math.round((center - v.lon) / 360);
+   state.map.setView([v.lat, lon], filtered.length === 1 ? 5 : 2, { animate: false });
+ }
+ const bounds = state.map.getBounds();
+ const west = bounds.getWest() - 6, east = bounds.getEast() + 6;
+ const markerKeys = new Set();
+ for (const v of filtered) {
+   for (const offset of copyOffsets(west, east, v.lon, v.lon)) {
+     const key = v.id + ':' + offset;
+     markerKeys.add(key);
+     let marker = state.markers.get(key);
+     if (!marker) {
+       marker = L.circleMarker([v.lat, v.lon + offset], {
+         radius: 9, weight: 2, fillColor: vehicleColor(v),
+       }).addTo(state.layers);
+       marker.bindPopup(escapeHtml(v.name));
+       state.markers.set(key, marker);
+     } else marker.setLatLng([v.lat, v.lon + offset]);
+     marker.setStyle({color: v.positionMode ? vehicleColor(v) : '#172538', fillOpacity: v.positionMode ? 0.15 : 0.9});
+   }
+   const paths = vehiclePaths(v, continuousSegments).map(path => ({
+     ...path, segments: repeatSegments(path.segments, west, east),
+   }));
+   const signature = JSON.stringify(paths);
+   const old = state.routes.get(v.id);
+   if (old?.signature === signature) continue;
+   old?.lines.forEach(line => state.layers.removeLayer(line));
+   const lines = paths.flatMap(path => path.segments.map(segment => L.polyline(segment, {
+     color: vehicleColor(v), weight: path.weight, opacity: path.opacity, dashArray: path.dash,
+     interactive: false,
+   }).addTo(state.layers)));
+   state.routes.set(v.id, { signature, lines });
+ }
+ for (const [key, marker] of state.markers) {
+   if (markerKeys.has(key)) marker.bringToFront();
+   else {
+     state.layers.removeLayer(marker);
+     state.markers.delete(key);
+   }
+ }
+ for (const [id, record] of state.routes) {
+   if (ids.has(id)) continue;
+   record.lines.forEach(line => state.layers.removeLayer(line));
+   state.routes.delete(id);
+ }
+}
+const missionClock = { schedule: null, scheduleUnavailable: false, telemetry: [] };
+const minute = 60_000;
+const hour = 60 * minute;
+
+function countdown(seconds) {
+ const total = Math.max(0, Math.ceil(seconds));
+ const days = Math.floor(total / 86400);
+ const time = [Math.floor(total / 3600) % 24, Math.floor(total / 60) % 60, total % 60]
+   .map(value => String(value).padStart(2, '0')).join(':');
+ return 'T−' + (days ? `${days}d ` : '') + time;
+}
+
+function missionClockView(now) {
+ if (demo.running) {
+   const elapsed = demo.elapsed;
+   if (demo.replay) {
+     const details = elapsed >= demo.end ? 'Replay complete' : demo.paused ? 'Paused' : `${demo.rate}× speed`;
+     return ['Flight 15 replay · Ship 42', elapsed < 0 ? countdown(-elapsed) : metText(elapsed),
+       `Recorded telemetry · ${details}`];
+   }
+   const detail = demo.paused ? 'Paused' : elapsed >= Math.ceil(demoEnd) ? 'Three revolutions complete' :
+     `Orbit ${Math.min(3, Math.floor(Math.max(0, elapsed) / Orbit.demoPeriod) + 1)} of 3 · ${demo.rate}× speed`;
+   return ['Orbital demo', elapsed < 0 ? countdown(-elapsed) : metText(elapsed), detail];
+ }
+ const missions = missionClock.schedule ?? [];
+ const active = missionClock.telemetry.map(vehicle => {
+   const sampleTime = ts(vehicle.gps)?.getTime();
+   return { vehicle, sampleTime, launch: sampleTime - vehicle.met * 1000 };
+ }).filter(({ vehicle, sampleTime, launch }) =>
+   vehicle.met !== null && vehicle.met >= 0 && now - launch <= 48 * hour &&
+   now - sampleTime >= -30_000 && now - sampleTime <= 5 * minute
+ ).sort((a, b) => b.sampleTime - a.sampleTime)[0];
+
+ if (active) {
+   const mission = missions.find(entry => entry.target !== null &&
+     active.launch >= (entry.windowOpen ?? entry.target) - 15 * minute &&
+     active.launch <= (entry.windowClose ?? entry.target) + 30 * minute);
+   return [mission?.title ?? active.vehicle.name, metText((now - active.launch) / 1000),
+     'Elapsed mission time estimated from the latest telemetry'];
+ }
+
+ const paused=missions.find(entry=>entry.paused);
+ if(paused)return [paused.title,paused.holdSeconds==null?'HOLD':countdown(Math.abs(paused.holdSeconds)),'Countdown on hold'];
+ const timed = missions.filter(entry => entry.target !== null &&
+   now <= (entry.windowClose ?? entry.target + 30 * minute)).sort((a, b) => a.target - b.target);
+ const next = timed[0];
+ if (next) {
+   const label = next.kind === 'window' ? 'Launch window opens' : 'Scheduled liftoff';
+   const detail = `${label}: ${dateText(new Date(next.target))}`;
+   if (next.holdSeconds != null) {
+     return [next.title, countdown(-next.holdSeconds), 'Countdown on hold'];
+   }
+   if (next.target > now) return [next.title, countdown((next.target - now) / 1000), detail];
+   const waiting = next.windowClose > now ? 'Launch window open' : 'Scheduled time reached';
+   return [next.title, waiting, 'Waiting for liftoff telemetry'];
+ }
+ const pending = missions.find(entry => entry.target === null);
+ if (pending) return [pending.title, 'Time pending', 'SpaceX has yet to publish a launch time'];
+ if (missionClock.scheduleUnavailable) {
+   return ['Starship launch schedule', 'Schedule unavailable', 'Checking again automatically'];
+ }
+ if (!missionClock.schedule) return ['Starship launch schedule', '--:--:--', 'Checking SpaceX’s schedule…'];
+ return ['Next Starship flight', 'Awaiting schedule', 'SpaceX has yet to list another Starship launch'];
+}
+
+let officialTimeline = null;
+let timelineViewKey = '';
+let timelineRequest = 0;
+function nextTimelineMission(now) {
+ const schedule = (missionClock.schedule ?? []).filter(entry => entry.slug &&
+   (entry.target === null || now <= (entry.windowClose ?? entry.target + 30 * minute)));
+ return schedule.sort((a, b) => (a.target ?? Infinity) - (b.target ?? Infinity))[0];
+}
+async function refreshMilestones() {
+ const request = ++timelineRequest;
+ const mission = nextTimelineMission(Date.now());
+ const query = mission ? '?flight=' + encodeURIComponent(mission.slug) : '';
+ try {
+   const response = await fetch('/flight-milestones' + query, { signal: AbortSignal.timeout(10_000) });
+   if (!response.ok) throw Error('Timeline unavailable');
+   const timeline = await response.json();
+   if (request !== timelineRequest) return;
+   officialTimeline = { ...timeline, upcoming: Boolean(mission) };
+ } catch {
+   if (request !== timelineRequest) return;
+   if (!officialTimeline || (mission && officialTimeline.slug !== mission.slug)) {
+     officialTimeline = { title: mission?.title, milestones: [], slug: mission?.slug, unavailable: true };
+   }
+ }
+ renderMilestones();
+}
+function renderMilestones() {
+ const timeline = demo.replay && demo.running ? replayTimeline :
+   demo.running ? { title: 'Demo milestones', milestones: demoMilestones } : officialTimeline;
+ const events = timeline?.milestones ?? [];
+ const source = $('milestoneSource');
+ const target=missionClock.schedule?.find(x=>x.slug===timeline?.slug)?.target;
+ const zero=demo.running?(demo.replay?demo.replay.liftoffUnix*1000:ts(demo.epoch)?.getTime()):target;
+ const key = JSON.stringify([timeline,zero]);
+ const list = $('milestoneList');
+ if (timelineViewKey !== key) {
+   timelineViewKey = key;
+   $('milestoneStatus').textContent = events.length
+     ? timeline.title + (demo.running && !demo.replay ? '' : ' · Planned times')
+     : timeline ? (timeline.unavailable ? 'SpaceX timeline unavailable' :
+         (timeline.title ? timeline.title + ' · No milestones published yet' : 'No SpaceX milestones published yet'))
+       : 'Checking SpaceX’s mission page…';
+   source.hidden = !timeline?.slug;
+   if (timeline?.slug) source.href = 'https://www.spacex.com/launches/' + timeline.slug + '/';
+   list.replaceChildren(...events.map(event => {
+     const row = document.createElement('li');
+     const time = document.createElement('time');
+     time.textContent = event.seconds < 0 || event.phase === 'countdown' ? countdown(-event.seconds) : metText(event.seconds);
+     const label = document.createElement('span');
+     label.textContent = event.label;
+     if(Number.isFinite(zero)){
+       const wall=document.createElement('small');
+       wall.style.cssText='display:block;color:var(--muted)';
+       wall.textContent=dateText(new Date(zero+event.seconds*1000));
+       label.append(wall);
+     }
+     row.append(time, label);
+     return row;
+   }));
+ }
+ const now = Date.now();
+ const mission = nextTimelineMission(now);
+ const clock = missionClockView(now);
+ const liveSeconds = missionClock.telemetry
+   .filter(vehicle => vehicle.met >= 0 && vehicle.met !== null)
+   .map(vehicle => ({
+     seconds: vehicle.met + (now - ts(vehicle.gps)?.getTime()) / 1000,
+     launch: ts(vehicle.gps)?.getTime() - vehicle.met * 1000,
+   })).find(sample => mission && mission.target !== null &&
+     sample.launch >= (mission.windowOpen ?? mission.target) - 15 * minute &&
+     sample.launch <= (mission.windowClose ?? mission.target) + 30 * minute)?.seconds;
+ let seconds = null;
+ if (demo.running) seconds = demo.elapsed;
+ else if (mission?.slug && mission.slug === timeline?.slug && mission.target !== null) {
+   if (clock[1].startsWith('T+') && liveSeconds !== undefined) seconds = liveSeconds;
+   else if (mission.holdSeconds !== null && mission.holdSeconds <= 0) seconds = mission.holdSeconds;
+   else if (now < mission.target && mission.kind === 'launch') seconds = (now - mission.target) / 1000;
+ }
+ const index = seconds === null ? -1 : events.findLastIndex(event => event.seconds <= seconds);
+ const current = list.querySelector('[aria-current]');
+ if (current !== list.children[index]) {
+   current?.removeAttribute('aria-current');
+   list.children[index]?.setAttribute('aria-current', 'true');
+ }
+}
+function updateMissionClock() {
+ const fields = ['missionName', 'missionTimer', 'missionDetail'];
+ missionClockView(Date.now()).forEach((value, index) => {
+   const field = $(fields[index]);
+   if (field.textContent !== value) field.textContent = value;
+ });
+ renderMilestones();
+}
+
+async function refreshMissionSchedule() {
+ if(missionClock.busy)return;
+ missionClock.busy=true;
+ try {
+   const response = await fetch('/mission-schedule', { signal: AbortSignal.timeout(10_000) });
+   if (!response.ok) throw Error('Schedule unavailable');
+   missionClock.schedule = (await response.json()).missions;
+   missionClock.scheduleUnavailable = false;
+ } catch {
+   missionClock.scheduleUnavailable = true;
+   missionClock.schedule = null;
+ }finally{missionClock.busy=false}
+ updateMissionClock();
+ refreshMilestones();
+}
+
+const demo = { running: false, paused: false, generation: 0, elapsed: 0, rate: 10 };
+const demoEnd = 3 * Orbit.demoPeriod;
+const demoGaps = [[120, 540], [Math.ceil(Orbit.demoPeriod / 10) * 10 + 900,
+  Math.ceil(Orbit.demoPeriod / 10) * 10 + 2040]];
+
+const liveReports = new Map();
+let currentReportIds = new Set();
+const liveDisplayFixes = new Map();
+const correctionDuration = 1200;
+const maxLiveExtrapolation = 20;
+
+function shortMotion(previous, report) {
+ if (!previous || report.orbit || report.alt === null || report.alt < 1000 || report.met < 0) return null;
+ const interval = report.gps - previous.gps;
+ if (interval <= 0 || interval > maxSmoothingGap) return null;
+ const dLat = report.lat - previous.lat;
+ const dLon = nearLongitude(report.lon, previous.lon) - previous.lon;
+ const dAlt = Number.isFinite(previous.alt) ? report.alt - previous.alt : 0;
+ const north = dLat * 111195;
+ const east = dLon * 111195 * Math.cos(report.lat * Math.PI / 180);
+ const speed = Math.hypot(north, east, dAlt) / interval;
+ if (speed < 25 || speed > 12000) return null;
+ return { lat: dLat / interval, lon: dLon / interval, alt: dAlt / interval,
+   horizon: Math.min(maxLiveExtrapolation, interval) };
+}
+
+function acceptLiveDisplayFix(report, prior, received, rendered) {
+ const history = state.history[report.id];
+ const previous = history?.findLast(point => point.gps < report.gps);
+ const age = (received - ts(report.gps)?.getTime()) / 1000;
+ const motion = age >= -30 && age < maxSmoothingGap ? shortMotion(previous, report) : null;
+ const correcting = prior && rendered?.id === report.id && rendered.shortEstimate === true &&
+   rendered.gps === prior.gps && report.gps - prior.gps <= maxSmoothingGap;
+ liveDisplayFixes.set(report.id, {
+   received, motion, correction: correcting ? rendered : null,
+ });
+}
+
+function liveDisplayPosition(report, age, now) {
+ const displayFix = liveDisplayFixes.get(report.id);
+ if (displayFix?.correction && now < displayFix.received + correctionDuration) {
+   const t = Math.max(0, (now - displayFix.received) / correctionDuration);
+   const fraction = t * t * (3 - 2 * t);
+   const from = displayFix.correction;
+   return { ...report,
+     lat: from.lat + (report.lat - from.lat) * fraction,
+     lon: wrapLongitude(from.lon + (nearLongitude(report.lon, from.lon) - from.lon) * fraction),
+     alt: report.alt === null || from.alt === null ? report.alt : from.alt + (report.alt - from.alt) * fraction,
+     positionMode: 'Correcting to new GPS fix', interpolated: true,
+   };
+ }
+ if (report.orbit) return age > 35 ? coastPosition(report, age, 'Estimated · awaiting GPS') : report;
+ if (!displayFix?.motion) return report;
+ const start = Math.max(ts(report.gps)?.getTime() ?? 0,
+   displayFix.received + (displayFix.correction ? correctionDuration : 0));
+ const elapsed = (now - start) / 1000;
+ if (elapsed <= 0) return report;
+ const motion = displayFix.motion;
+ const step = Math.min(elapsed, motion.horizon);
+ return { ...report,
+   lat: Math.max(-90, Math.min(90, report.lat + motion.lat * step)),
+   lon: wrapLongitude(report.lon + motion.lon * step),
+   alt: Math.max(0, report.alt + motion.alt * step),
+   shortEstimate: true,
+   positionMode: elapsed > motion.horizon ? 'Estimate held · awaiting GPS' : 'Estimated · between live fixes',
+ };
+}
+
+function coastPosition(report, elapsed, mode) {
+ if (!report.orbit || elapsed <= 0) return report;
+ const expired = elapsed > report.orbit.horizon;
+ return {
+   ...report,
+   ...Orbit.estimate(report.orbit, elapsed),
+   orbit: expired ? null : report.orbit,
+   expiredOrbit: expired ? report.orbit : null,
+   positionMode: expired ? 'Estimate expired · position held' :
+     elapsed > 900 ? 'Low confidence · coasting estimate' : mode,
+   forecastAge: elapsed,
+ };
+}
+
+function freshReport(report, now = Date.now()) {
+ const age = now - ts(report.gps)?.getTime();
+ return Number.isFinite(report.gps) && age >= -10000 && age <= 120000;
+}
+
+function updateLivePositions(now = Date.now()) {
+ if (demo.running) return;
+ const visible = [];
+ for (const [id, report] of liveReports) {
+   if (!currentReportIds.has(id) || !freshReport(report, now)) {
+     currentReportIds.delete(id);
+     liveReports.delete(id);
+     liveDisplayFixes.delete(id);
+     continue;
+   }
+   const age = (now - ts(report.gps).getTime()) / 1000;
+   visible.push(liveDisplayPosition(report, age, now));
+ }
+ missionClock.telemetry = [...liveReports.values()];
+ if (!visible.length) {
+   $('status').className = 'pill';
+   $('status').textContent = 'NO CURRENT GPS FIX';
+ }
+ state.vehicles = visible;
+ display();
+}
+const demoMilestones = [
+ { seconds: -30, label: 'Orbital scenario countdown' },
+ { seconds: 0, label: 'Scenario starts in orbit' },
+ { seconds: 30, label: 'First orbital estimate available' },
+ { seconds: demoGaps[0][0], label: 'Ship GPS interrupted' },
+ { seconds: demoGaps[0][1], label: 'Ship GPS restored' },
+ { seconds: Math.ceil(Orbit.demoPeriod), label: 'One revolution complete' },
+ { seconds: demoGaps[1][0], label: 'Extended ship GPS outage begins' },
+ { seconds: demoGaps[1][0] + 900, label: 'Long-range estimate · GPS still unavailable' },
+ { seconds: demoGaps[1][1], label: 'Ship GPS restored again' },
+ { seconds: Math.ceil(2 * Orbit.demoPeriod), label: 'Two revolutions complete' },
+ { seconds: Math.ceil(demoEnd), label: 'Three revolutions complete' },
+];
+
+let replayArchive;
+let replayTimeline;
+async function startReplay() {
+ const button = $('startReplay');
+ button.disabled = true;
+ try {
+   if (!replayArchive) {
+     const response = await fetch('/flight15-replay.json');
+     if (!response.ok) throw Error('Flight 15 recording unavailable');
+     replayArchive = await response.json();
+   }
+   if (demo.running) return;
+   toggleDemo(replayArchive);
+   if (!replayTimeline) {
+     fetch('/flight-milestones?flight=starship-flight-15').then(r => r.ok ? r.json() : null)
+       .then(timeline => { replayTimeline = timeline; renderMilestones(); }).catch(() => {});
+   }
+ } catch {
+   $('status').textContent = 'REPLAY UNAVAILABLE';
+ } finally {
+   button.disabled = false;
+ }
+}
+
+function toggleDemo(archive) {
+ demo.generation++;
+ demo.running = !demo.running;
+ countHistory();
+ demo.replay = demo.running && Array.isArray(archive?.rows) ? archive : null;
+ $('startReplay').hidden = demo.running;
+ $('replaySeek').hidden = !demo.replay;
+ $('replaySource').hidden = !demo.replay;
+ for (const id of ['sample', 'missionDemo']) $(id).textContent = demo.running ? 'Return to live' : 'Start demo';
+ $('demoControls').hidden = !demo.running;
+ if (!demo.running) {
+   clearInterval(demo.timer);
+   demo.timer = null;
+   state.mapCentered = false;
+   updateLivePositions();
+   updateMissionClock();
+   fetchFeed();
+   return;
+ }
+ Object.assign(demo, { elapsed: -30, lastTick: performance.now(), nextSample: 0, ship: null,
+   history: Object.create(null), paused: false, rate: Number($('demoRate').value),
+   epoch: Date.now() / 1000 - ORIGIN + LEAPS, end: Math.ceil(demoEnd), replayIndex: 0 });
+ if (demo.replay) {
+   demo.epoch = demo.replay.liftoffUnix - ORIGIN + LEAPS;
+   demo.elapsed = -60;
+   demo.end = Math.ceil(demo.replay.rows.at(-1)[0]);
+   $('replaySeek').min = Math.floor(demo.replay.rows[0][0]);
+   $('replaySeek').max = demo.end;
+   $('replaySeek').value = demo.elapsed;
+ }
+ $('demoPause').textContent = 'Pause';
+ $('demoPause').disabled = false;
+ state.vehicles = [];
+ state.selected = 'all';
+ if (state.map) state.map.fitWorld({ animate: false });
+ if (state.googleMap) {
+   state.googleMap.setCenter({lat: 0, lng: 0});
+   state.googleMap.setZoom(1);
+ }
+ state.mapCentered = Boolean(state.map || state.googleMap);
+ display();
+ renderDemo();
+ demo.timer = setInterval(renderDemo, 100);
+}
+
+function demoShipAt(seconds) {
+ return { ...Orbit.demoPoint(seconds), gps: demo.epoch + seconds, met: seconds,
+   reportedSpeed: null, id: 'demo-ship', name: 'Demo ship' };
+}
+
+function renderReplay() {
+ const rows = demo.replay.rows;
+ const samples = demo.history.ship42 ??= [];
+ let added = false;
+ while (demo.replayIndex < rows.length && rows[demo.replayIndex][0] <= demo.elapsed) {
+   const [met, alt, lat, lon] = rows[demo.replayIndex++];
+   samples.push({ met, alt, lat, lon, gps: demo.epoch + met });
+   added = true;
+ }
+ if (added) {
+   demo.ship = { ...samples.at(-1), id: 'ship42', name: 'Ship 42', reportedSpeed: null };
+   demo.ship.orbit = Orbit.fit(samples, demo.ship);
+ }
+ if (demo.ship) {
+   const age = demo.elapsed - demo.ship.met;
+   const rowToPoint = row => row && ({ gps: demo.epoch + row[0], alt: row[1], lat: row[2], lon: row[3] });
+   const between = age > 0 ? interpolateFix(samples.at(-2), demo.ship,
+     rowToPoint(rows[demo.replayIndex]) ?? { gps: Infinity }, rowToPoint(rows[demo.replayIndex + 1]),
+     demo.epoch + demo.elapsed) : null;
+   const position = between ? { ...demo.ship, ...between, gps: demo.ship.gps,
+     interpolated: true, positionMode: 'Interpolated · between recorded fixes' } : coastPosition(demo.ship, age,
+     age > 42 ? 'Estimated · gap in recording' : 'Estimated · between recorded fixes');
+   state.vehicles = [position];
+ } else state.vehicles = [];
+ $('replaySeek').value = Math.floor(demo.elapsed);
+ $('status').className = 'pill';
+ $('status').textContent = demo.elapsed >= demo.end ? 'FLIGHT 15 · REPLAY COMPLETE' : 'FLIGHT 15 · REPLAY';
+ display();
+}
+
+$('startReplay').onclick = startReplay;
+$('replaySeek').oninput = event => {
+ demo.elapsed = Number(event.target.value);
+ demo.lastTick = performance.now();
+ demo.replayIndex = 0;
+ demo.ship = null;
+ demo.history = Object.create(null);
+ $('demoPause').disabled = false;
+ if (demo.timer === null) demo.timer = setInterval(renderDemo, 100);
+ renderDemo(demo.lastTick);
+};
+
+function renderDemo(now = performance.now()) {
+ if (!demo.paused) demo.elapsed = Math.min(demo.end, demo.elapsed + (now - demo.lastTick) * demo.rate / 1000);
+ demo.lastTick = now;
+ const elapsed = demo.elapsed;
+ if (demo.replay) {
+   renderReplay();
+   if (elapsed >= demo.end) finishDemo();
+   updateMissionClock();
+   return;
+ }
+ const inGap = seconds => demoGaps.some(([start, end]) => seconds >= start && seconds < end);
+ while (demo.nextSample <= elapsed) {
+   if (!inGap(demo.nextSample)) {
+     demo.ship = demoShipAt(demo.nextSample);
+     collect([demo.ship], demo.history);
+   }
+   demo.nextSample += 10;
+ }
+ if (demo.ship) {
+   const origin = Orbit.demoPoint(0);
+   const t = Math.min(elapsed, 420);
+   const booster = {
+     id: 'demo-booster', name: 'Demo booster',
+     lat: origin.lat - t * 0.007, lon: origin.lon - 3 - t * 0.008,
+     alt: 65000 * (1 - t / 420) ** 2,
+     gps: demo.epoch + elapsed, met: elapsed, reportedSpeed: null,
+   };
+   const gap = inGap(elapsed);
+   let ship = demo.ship;
+   if (gap) ship = coastPosition(ship, elapsed - ship.met, 'Estimated · simulated GPS outage');
+   else if (ship.orbit) ship = coastPosition(ship, elapsed - ship.met, 'Estimated · between GPS samples');
+   else ship = { ...ship, ...Orbit.demoPoint(elapsed) };
+   const recorded = demo.history[booster.id] ??= [];
+   const seconds = Math.floor(t / 10) * 10;
+   if (recorded.at(-1)?.met !== seconds) {
+     recorded.push({ lat: origin.lat - seconds * 0.007, lon: origin.lon - 3 - seconds * 0.008,
+       alt: 65000 * (1 - seconds / 420) ** 2, gps: demo.epoch + seconds, met: seconds });
+   }
+   state.vehicles = [ship, booster];
+   display();
+ }
+ const complete = elapsed >= Math.ceil(demoEnd);
+ const expired = state.vehicles.some(vehicle => vehicle.positionMode?.startsWith('Estimate expired'));
+ $('status').className = 'pill';
+ $('status').textContent = complete ? 'DEMO COMPLETE' : expired ? 'DEMO · ESTIMATE EXPIRED' :
+   inGap(elapsed) ? 'DEMO · GPS OUTAGE' : 'DEMONSTRATION';
+ if (complete) finishDemo();
+ updateMissionClock();
+}
+
+function finishDemo() {
+ clearInterval(demo.timer);
+ demo.timer = null;
+ $('demoPause').disabled = true;
+}
+
+$('demoRate').onchange = () => {
+ if (demo.running) renderDemo();
+ demo.rate = Number($('demoRate').value);
+};
+$('demoPause').onclick = () => {
+ renderDemo();
+ demo.paused = !demo.paused;
+ $('demoPause').textContent = demo.paused ? 'Resume' : 'Pause';
+ updateMissionClock();
+};
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderReadout(vehicle) {
+ const card = document.createElement('article');
+ card.className = 'vehicle-readout';
+ card.style.setProperty('--vehicle-color', vehicleColor(vehicle));
+ const title = document.createElement('h3');
+ title.textContent = vehicle.name;
+ const details = document.createElement('dl');
+ const speed = vehicle.orbit?.speed ?? vehicle.reportedSpeed;
+ for (const [label, value] of [
+   ['Latitude', vehicle.lat.toFixed(5) + '°'],
+   ['Longitude', vehicle.lon.toFixed(5) + '°'],
+   ['Altitude', vehicle.alt === null ? '—' : (vehicle.alt / 1000).toFixed(2) + ' km'],
+   ['Mission time', metText(vehicle.met)],
+   [vehicle.orbit ? 'Estimated speed' : 'Reported speed', speed == null ? '—' : (speed / 1000).toFixed(2) + ' km/s'],
+ ]) {
+   const term = document.createElement('dt');
+   const reading = document.createElement('dd');
+   term.textContent = label;
+   reading.textContent = value;
+   details.append(term, reading);
+ }
+ if (vehicle.orbit && vehicle.positionMode?.startsWith('Low confidence')) {
+   const label = document.createElement('dt');
+   label.textContent = 'GPS gap';
+   const reading = document.createElement('dd');
+   reading.textContent = Math.floor(vehicle.forecastAge / 60) + ' min';
+   details.append(label, reading);
+ }
+ const timestamp = document.createElement('small');
+ timestamp.textContent = (vehicle.positionMode ? 'Last GPS: ' : '') + dateText(ts(vehicle.gps));
+ const link = document.createElement('a');
+ link.href = `https://maps.google.com/?q=${vehicle.lat},${vehicle.lon}`;
+ link.target = '_blank';
+ link.rel = 'noopener';
+ link.textContent = 'Open coordinates';
+ card.append(title, details);
+ if (vehicle.positionMode) {
+   const mode = document.createElement('small');
+   mode.className = 'position-mode';
+   mode.textContent = vehicle.positionMode;
+   card.append(mode);
+ }
+ card.append(timestamp, link);
+ return card;
+}
+
+function localFlightPath(vehicle) {
+ const samples=state.history[vehicle.id]||[],currentIndex=samples.findIndex(point=>point.gps===vehicle.gps);
+ if(currentIndex<1)return null;
+ const current=samples[currentIndex],previous=samples[currentIndex-1],dt=current.gps-previous.gps;
+ if(dt<1||dt>90||![current.lat,current.lon,current.alt,previous.lat,previous.lon,previous.alt].every(Number.isFinite))return null;
+ const toEcef=point=>{const lat=point.lat*Math.PI/180,lon=point.lon*Math.PI/180,r=6378137+point.alt;return [r*Math.cos(lat)*Math.cos(lon),r*Math.cos(lat)*Math.sin(lon),r*Math.sin(lat)]};
+ const a=toEcef(previous),b=toEcef(current),velocity=b.map((x,i)=>(x-a[i])/dt),lat=vehicle.lat*Math.PI/180,lon=vehicle.lon*Math.PI/180;
+ const east=-Math.sin(lon)*velocity[0]+Math.cos(lon)*velocity[1];
+ const north=-Math.sin(lat)*Math.cos(lon)*velocity[0]-Math.sin(lat)*Math.sin(lon)*velocity[1]+Math.cos(lat)*velocity[2];
+ const up=Math.cos(lat)*Math.cos(lon)*velocity[0]+Math.cos(lat)*Math.sin(lon)*velocity[1]+Math.sin(lat)*velocity[2],speed=Math.hypot(...velocity);
+ if(!Number.isFinite(speed)||speed<10||speed>12000)return null;
+ return {heading:(Math.atan2(east,north)*180/Math.PI+360)%360,elevation:Math.atan2(up,Math.hypot(east,north))*180/Math.PI,speed,dt};
+}
+function setStreamStatus(message,kind=''){$('streamStatus').textContent=message;$('streamStatus').className='stream-status'+(kind?' '+kind:'')}
+function captureFrame(){
+ const video=$('livePreview');if(!video.videoWidth||!video.videoHeight)return false;
+ const width=Math.min(960,video.videoWidth),height=Math.round(width*video.videoHeight/video.videoWidth);
+ if(!visualPose.canvas){visualPose.canvas=document.createElement('canvas');visualPose.ctx=visualPose.canvas.getContext('2d',{willReadFrequently:true})}
+ if(visualPose.canvas.width!==width||visualPose.canvas.height!==height){if(visualPose.frame){visualPose.tracking=false;visualPose.marking=false;visualPose.points=[];visualPose.templates=[];setStreamStatus('Stream size changed. Mark the axis again.')}visualPose.canvas.width=width;visualPose.canvas.height=height}
+ visualPose.ctx.drawImage(video,0,0,width,height);visualPose.frame=visualPose.ctx.getImageData(0,0,width,height);return true;
+}
+function normalizedPatch(frame,cx,cy,radius=5){
+ const values=[];for(let y=-radius;y<=radius;y+=2)for(let x=-radius;x<=radius;x+=2){const px=Math.round(cx+x),py=Math.round(cy+y);if(px<0||py<0||px>=frame.width||py>=frame.height)return null;const i=(py*frame.width+px)*4;values.push(.299*frame.data[i]+.587*frame.data[i+1]+.114*frame.data[i+2])}
+ const mean=values.reduce((a,b)=>a+b,0)/values.length,centered=values.map(value=>value-mean),norm=Math.sqrt(centered.reduce((a,b)=>a+b*b,0));return norm<18?null:centered.map(value=>value/norm);
+}
+function matchPatch(template,center,frame){
+ const radius=Math.max(10,Math.min(38,Math.round(frame.width*.035))),step=2;let best=null;
+ for(let dy=-radius;dy<=radius;dy+=step)for(let dx=-radius;dx<=radius;dx+=step){const candidate=normalizedPatch(frame,center.x+dx,center.y+dy);if(!candidate||candidate.length!==template.length)continue;let score=0;for(let i=0;i<template.length;i++)score+=template[i]*candidate[i];if(!best||score>best.score)best={x:center.x+dx,y:center.y+dy,score}}
+ return best;
+}
+function drawStreamOverlay(){
+ const video=$('livePreview'),canvas=$('streamOverlay');if(!video.videoWidth)return;const w=video.videoWidth,h=video.videoHeight;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ const c=canvas.getContext('2d');c.clearRect(0,0,w,h);if(visualPose.points.length){const sx=w/(visualPose.frame?.width||w),sy=h/(visualPose.frame?.height||h),pts=visualPose.points.map(p=>({x:p.x*sx,y:p.y*sy}));c.lineWidth=Math.max(3,w/500);c.strokeStyle='#ffcf77';c.fillStyle='#ffcf77';if(pts.length===2){c.beginPath();c.moveTo(pts[0].x,pts[0].y);c.lineTo(pts[1].x,pts[1].y);c.stroke()}for(const p of pts){c.beginPath();c.arc(p.x,p.y,Math.max(6,w/180),0,Math.PI*2);c.fill()}}
+}
+function trackVisualFrame(){
+ if(!captureFrame())return;
+ if(visualPose.tracking&&visualPose.points.length===2){const next=visualPose.points.map((point,index)=>matchPatch(visualPose.templates[index],point,visualPose.frame));
+  if(next.every(point=>point&&point.score>=.62)){visualPose.points=next.map(({x,y})=>({x,y}));visualPose.confidence=Math.min(...next.map(point=>point.score));visualPose.angle=Math.atan2(visualPose.points[1].y-visualPose.points[0].y,visualPose.points[0].x-visualPose.points[1].x);setStreamStatus(`Tracking webcast image axis · ${(visualPose.confidence*100).toFixed(0)}% match · projected angle ${(visualPose.angle*180/Math.PI).toFixed(1)}°`,'active')}
+  else{visualPose.tracking=false;visualPose.angle=null;setStreamStatus('Visual track lost. Re-mark the nose and tail after the vehicle or camera moves.','error')}
+ }
+ drawStreamOverlay();draw3D();
+}
+function startAxisMarking(){
+ const visible=state.selected==='all'?state.vehicles:state.vehicles.filter(vehicle=>vehicle.id===state.selected);if(visible.length!==1){setStreamStatus('Select exactly one reported vehicle before marking its visual axis.','error');return}
+ if(!captureFrame()){setStreamStatus('Wait for the webcast preview to begin, then try again.','error');return}
+ visualPose.vehicleId=visible[0].id;visualPose.tracking=false;visualPose.marking=true;visualPose.points=[];visualPose.templates=[];visualPose.angle=null;$('markAxis').textContent='Mark nose, then tail';$('livePreview').style.cursor='crosshair';setStreamStatus('Click the vehicle nose in the preview.','active');drawStreamOverlay();
+}
+function markStreamPoint(event){
+ if(!visualPose.marking||!visualPose.frame)return;const video=$('livePreview'),r=video.getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight,scale=Math.min(r.width/vw,r.height/vh),drawW=vw*scale,drawH=vh*scale,left=r.left+(r.width-drawW)/2,top=r.top+(r.height-drawH)/2;
+ const x=(event.clientX-left)/scale*(visualPose.frame.width/vw),y=(event.clientY-top)/scale*(visualPose.frame.height/vh);if(x<0||y<0||x>=visualPose.frame.width||y>=visualPose.frame.height)return;
+ const template=normalizedPatch(visualPose.frame,x,y);if(!template){setStreamStatus('That point has too little image detail. Choose a clearer point on the vehicle.','error');return}
+ visualPose.points.push({x,y});visualPose.templates.push(template);drawStreamOverlay();
+ if(visualPose.points.length===1){setStreamStatus('Now click the tail.','active');return}
+ visualPose.marking=false;visualPose.tracking=true;visualPose.angle=Math.atan2(visualPose.points[1].y-visualPose.points[0].y,visualPose.points[0].x-visualPose.points[1].x);$('markAxis').textContent='Re-mark vehicle axis';$('livePreview').style.cursor='default';setStreamStatus('Tracking started. Re-mark after camera cuts or tracking is lost.','active');draw3D();
+}
+async function startVisualCapture(){
+ if(!navigator.mediaDevices?.getDisplayMedia){setStreamStatus('This browser does not support tab capture.','error');return}
+ try{const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:8,max:15}},audio:false});visualPose.stream=stream;$('livePreview').srcObject=stream;$('streamFallback').hidden=true;$('startVisualCapture').hidden=true;$('stopVisualCapture').hidden=false;$('markAxis').disabled=false;await $('livePreview').play();visualPose.timer=setInterval(trackVisualFrame,200);stream.getVideoTracks()[0].addEventListener('ended',stopVisualCapture,{once:true});setStreamStatus('Webcast tab connected. Choose one vehicle, then mark its nose and tail.','active')}
+ catch(error){setStreamStatus(error?.name==='NotAllowedError'?'Tab capture was cancelled or denied. You can try again.':`Could not capture the webcast tab: ${error.message}`,'error')}
+}
+function stopVisualCapture(){
+ if(visualPose.timer){clearInterval(visualPose.timer);visualPose.timer=null}const stream=visualPose.stream;visualPose.stream=null;visualPose.tracking=false;visualPose.marking=false;visualPose.angle=null;visualPose.points=[];visualPose.templates=[];visualPose.vehicleId=null;if(stream)stream.getTracks().forEach(track=>track.stop());$('livePreview').srcObject=null;$('startVisualCapture').hidden=false;$('stopVisualCapture').hidden=true;$('markAxis').disabled=true;$('markAxis').textContent='Mark nose and tail';$('livePreview').style.cursor='default';$('streamFallback').hidden=false;setStreamStatus('Frames are analyzed locally and are not saved or uploaded.');drawStreamOverlay();draw3D();
+}
+function positionSceneCamera(){if(!scene3d.camera)return;const {theta,phi,radius}=scene3d;scene3d.camera.position.set(radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta));scene3d.camera.lookAt(0,.3,0)}
+function init3D(){
+ const canvas=$('scene3d');if(!window.THREE){$('sceneFallback').hidden=false;return}
+ try{
+  scene3d.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});scene3d.renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  scene3d.scene=new THREE.Scene();scene3d.camera=new THREE.PerspectiveCamera(40,1,.1,100);scene3d.models=new THREE.Group();scene3d.scene.add(scene3d.models);
+  scene3d.scene.add(new THREE.HemisphereLight(0xc3e3ff,0x17202b,2));const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(-5,8,7);scene3d.scene.add(key);const rim=new THREE.DirectionalLight(0x68cfff,1);rim.position.set(5,3,-6);scene3d.scene.add(rim);
+  const grid=new THREE.GridHelper(14,14,0x46535e,0x252c34);grid.position.y=-3.6;scene3d.scene.add(grid);scene3d.scene.add(new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(-5,-3.35,0),1.35,0x78d8ff,.3,.16));
+  const resize=()=>{const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;scene3d.renderer.setSize(r.width,r.height,false);scene3d.camera.aspect=r.width/r.height;scene3d.camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(canvas.parentElement);resize();
+  canvas.addEventListener('pointerdown',e=>{scene3d.drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+  canvas.addEventListener('pointermove',e=>{if(!scene3d.drag)return;scene3d.theta-=(e.clientX-scene3d.drag.x)*.008;scene3d.phi=Math.max(.22,Math.min(2.85,scene3d.phi+(e.clientY-scene3d.drag.y)*.008));scene3d.drag={x:e.clientX,y:e.clientY};positionSceneCamera()});
+  for(const event of ['pointerup','pointercancel'])canvas.addEventListener(event,()=>scene3d.drag=null);
+  canvas.addEventListener('wheel',e=>{e.preventDefault();scene3d.radius=Math.max(6,Math.min(24,scene3d.radius+e.deltaY*.012));positionSceneCamera()},{passive:false});
+  const frame=()=>{requestAnimationFrame(frame);scene3d.renderer.render(scene3d.scene,scene3d.camera)};positionSceneCamera();frame();
+ }catch{$('sceneFallback').hidden=false;$('sceneFallback').textContent='WebGL is unavailable. Telemetry and the map remain active.'}
+}
+function buildVehicleModel(vehicle){
+ const booster=vehicleColor(vehicle)==='#ffd085',g=new THREE.Group(),silver=new THREE.MeshStandardMaterial({color:booster?0xbec5c8:0xb8ccd5,metalness:.76,roughness:.34}),dark=new THREE.MeshStandardMaterial({color:0x20262c,metalness:.22,roughness:.78}),accent=new THREE.MeshStandardMaterial({color:booster?0xe0a34a:0x628ca0,metalness:.42,roughness:.5}),bell=new THREE.MeshStandardMaterial({color:0x77838a,metalness:.68,roughness:.46});
+ const radius=booster?.72:.48,height=booster?5.6:5.35,body=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,height,32),silver);g.add(body);
+ const nose=booster?new THREE.Mesh(new THREE.SphereGeometry(radius,32,16,0,Math.PI*2,0,Math.PI/2),silver):new THREE.Mesh(new THREE.ConeGeometry(radius,1.42,32),silver);nose.position.y=height/2+(booster?0:.7);if(booster)nose.scale.y=.42;g.add(nose);
+ const ring=new THREE.Mesh(new THREE.CylinderGeometry(radius*1.035,radius*1.035,.2,32),accent);ring.position.y=height/2-.22;g.add(ring);
+ for(const side of [-1,1]){const fin=new THREE.Mesh(new THREE.BoxGeometry(booster?.21:.16,booster?.75:.62,booster?.9:.62),dark);fin.position.set(side*(radius+.04),-height*.36,0);fin.rotation.z=side*.18;g.add(fin)}
+ for(let i=0;i<(booster?9:3);i++){const n=booster?9:3,a=i*Math.PI*2/n,rad=booster?.46:.23,nozzle=new THREE.Mesh(new THREE.ConeGeometry(booster?.14:.2,.42,12,1,true),bell);nozzle.rotation.x=Math.PI;nozzle.position.set(Math.cos(a)*rad,-height/2-.22,Math.sin(a)*rad);g.add(nozzle)}
+ for(let i=0;i<7;i++){const seam=new THREE.Mesh(new THREE.BoxGeometry(radius*1.95,.025,.018),accent);seam.position.set(0,-height*.37+i*height*.11,radius*.99);g.add(seam)}return g;
+}
+function disposeModel(model){model.traverse(object=>{if(object.geometry)object.geometry.dispose();if(object.material)for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose()})}
+function draw3D(){
+ if(!scene3d.models)return;const visible=state.selected==='all'?state.vehicles:state.vehicles.filter(vehicle=>vehicle.id===state.selected),ids=new Set(visible.map(vehicle=>vehicle.id));
+ for(const [id,model] of scene3d.items)if(!ids.has(id)){scene3d.models.remove(model);disposeModel(model);scene3d.items.delete(id)}
+ const names=visible.map(vehicle=>vehicle.name);$('sceneCount').textContent=names.length?names.join(' · '):'No reported vehicle';
+ const selected=visible.length===1?visible[0]:null,path=selected?localFlightPath(selected):null,visual=selected&&visualPose.tracking&&visualPose.vehicleId===selected.id;
+ $('attitudeLabel').textContent=visual?`Livestream image axis · ${(visualPose.angle*180/Math.PI).toFixed(1)}° · ${(visualPose.confidence*100).toFixed(0)}% match`:path?`${path.heading.toFixed(1)}° heading · ${path.elevation.toFixed(1)}° elevation`:visible.length>1?'Select one vehicle for an estimate':visible.length?'Neutral pose · waiting for a second fix':'Awaiting telemetry';
+ $('attitudeSource').innerHTML=visual?'<span class="scene-badge">LIVESTREAM · 2D PROJECTION</span>':path?'<span class="scene-badge">DERIVED FROM SUCCESSIVE POSITIONS</span>':'<span class="scene-badge">ILLUSTRATIVE DISPLAY POSE</span>';
+ const layout=visible.map(vehicle=>vehicle.id).join('|');if(layout!==scene3d.layout){scene3d.layout=layout;scene3d.radius=visible.length>2?15:visible.length===2?12:10}
+ visible.forEach((vehicle,index)=>{let model=scene3d.items.get(vehicle.id);if(!model){model=buildVehicleModel(vehicle);scene3d.models.add(model);scene3d.items.set(vehicle.id,model)}model.position.set((index-(visible.length-1)/2)*3.2,0,0);const motion=localFlightPath(vehicle);if(visualPose.tracking&&visualPose.vehicleId===vehicle.id){scene3d.camera.updateMatrixWorld(true);const right=new THREE.Vector3().setFromMatrixColumn(scene3d.camera.matrixWorld,0),up=new THREE.Vector3().setFromMatrixColumn(scene3d.camera.matrixWorld,1),a=visualPose.angle,direction=right.multiplyScalar(Math.cos(a)).add(up.multiplyScalar(Math.sin(a))).normalize();model.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction)}else if(motion){const h=motion.heading*Math.PI/180,e=motion.elevation*Math.PI/180,direction=new THREE.Vector3(Math.sin(h)*Math.cos(e),Math.sin(e),Math.cos(h)*Math.cos(e)).normalize();model.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction)}else model.quaternion.identity()});positionSceneCamera();
+}
+
+function display() {
+ const vehicles = state.vehicles;
+ const select = $('vehicle');
+ const available = state.selected === 'all' || vehicles.some(vehicle => vehicle.id === state.selected);
+ if (!available) state.selected = 'all';
+ const optionsKey = JSON.stringify(vehicles.map(vehicle => [vehicle.id, vehicle.name]));
+ if (select.dataset.options !== optionsKey) {
+   select.dataset.options = optionsKey;
+   select.replaceChildren(new Option(`All reported vehicles (${vehicles.length})`, 'all'));
+   for (const vehicle of vehicles) select.add(new Option(vehicle.name, vehicle.id));
+ }
+ select.value = state.selected;
+ const visible = state.selected === 'all' ? vehicles : vehicles.filter(vehicle => vehicle.id === state.selected);
+ const ship = visible.find(vehicle => vehicleColor(vehicle) !== '#ffd085');
+ const booster = visible.find(vehicle => vehicleColor(vehicle) === '#ffd085');
+ const comparison = ship && booster ? [ship, booster] : visible.slice(0, 2);
+ const telemetry = $('vehicleTelemetry');
+ const signature = JSON.stringify(comparison.map(({orbit, expiredOrbit, ...vehicle}) => ({...vehicle, estimatedSpeed: orbit?.speed})));
+ if (telemetry.dataset.readouts !== signature) {
+   telemetry.dataset.readouts = signature;
+   telemetry.replaceChildren(...comparison.map(renderReadout));
+   if (!comparison.length) {
+     const empty = document.createElement('p');
+     empty.className = 'muted';
+     empty.textContent = 'Waiting for vehicle telemetry.';
+     telemetry.append(empty);
+   }
+ }
+ const hasOrbit = visible.some(vehicle => vehicle.orbit);
+ let note = 'No vehicles are currently reported.';
+ if (visible.length) {
+   note = visible.length === 1 ? visible[0].name : `${visible.length} vehicles on map. Blue = ship, amber = booster.`;
+   note += ' Solid: GPS trail.';
+   if (hasOrbit) note += ' Dashed: forecast up to four orbits. Dotted: estimated travel during a gap.';
+   if (visible.length > 2) note += ' Select a vehicle for its telemetry.';
+ }
+ $('mapNote').textContent = note + (visible.some(vehicle => vehicle.positionMode)
+   ? ' Hollow marker: estimated or interpolated position.' : '');
+ draw();
+ draw3D();
+}
+function choose(id){state.selected=id;state.mapCentered=false;display()}
+function apply(data, source, live = false) {
+ if (demo.running) return;
+ const normalized = normalize(data);
+ const reports = live ? normalized.filter(report => freshReport(report)) : normalized;
+ collect(reports, state.history);
+ if (live) {
+   currentReportIds = new Set(reports.map(vehicle => vehicle.id));
+   const received = Date.now();
+   const rendered = new Map(state.vehicles.map(vehicle => [vehicle.id, vehicle]));
+   for (const report of reports) {
+     const prior = liveReports.get(report.id);
+     if (prior?.gps != null && report.gps != null && prior.gps > report.gps) continue;
+     if (prior && !report.orbit && prior.gps === report.gps) report.orbit = prior.orbit;
+     if (report.gps !== null && prior?.gps !== report.gps) {
+       acceptLiveDisplayFix(report, prior, received, rendered.get(report.id));
+     }
+     liveReports.set(report.id, report);
+   }
+   updateLivePositions();
+ } else {
+   liveReports.clear();
+   liveDisplayFixes.clear();
+   state.vehicles = reports;
+   display();
+ }
+ const latest = reports.map(v => ts(v.gps)?.getTime()).filter(Number.isFinite);
+ const stale = !latest.length || Date.now() - Math.max(...latest) > 300000;
+ $('status').className = 'pill' + (!stale && reports.length ? ' ok' : '');
+ $('status').textContent = !reports.length ? 'NO VEHICLES IN FEED' :
+   stale ? 'STALE TELEMETRY' : `${reports.length} VEHICLE(S) REPORTED`;
+ notice(`Loaded ${reports.length} vehicle(s) from ${source}.`);
+}
+async function fetchFeed(){if(demo.running)return;const requestGeneration=demo.generation;const url=$('feedUrl').value.trim();if(!url){notice('Enter the HTTPS URL of your deployed telemetry proxy, or use the demonstration.',true);return}if(!/^https:\/\//i.test(url)){notice('Use an HTTPS URL for the telemetry proxy.',true);return}try{localStorage.setItem('starship-fleet-url',url);const response=await fetch(url,{cache:'no-store',headers:{Accept:'application/json'}});if(!response.ok){let detail='HTTP '+response.status;try{const body=await response.json();detail=body.error+(body.detail?': '+body.detail:'')}catch{}throw Error(detail)}const feed=await response.json();if(requestGeneration!==demo.generation)return;apply(feed,response.headers.get('X-Telemetry-Source')||'live proxy',true);updateMissionClock()}catch(e){if(requestGeneration!==demo.generation)return;notice(`Fetch failed: ${e.message}. Check your proxy URL and its CORS settings.`,true);$('status').textContent='FEED ERROR'}}
+$('enableGoogle').onclick=()=>{
+ const key=$('mapsKey').value.trim();if(!key){notice('Enter a Google Maps JavaScript API key.',true);return}
+ if(state.googleLoading)return;
+ const activate=()=>{if(state.map){state.map.remove();state.map=null;state.layers=null;state.markers.clear();state.routes.clear()}if(!state.googleMap)state.googleMap=new google.maps.Map($('map'),{center:{lat:16,lng:-30},zoom:2,streetViewControl:false,mapTypeControl:false,styles:[{featureType:"administrative",stylers:[{visibility:"off"}]}]});state.provider='google';state.mapCentered=false;state.googleMarkers.clear();state.googleRoutes.clear();draw();notice('Google Maps enabled. Existing markers update in place on refresh.');};
+ if(window.google?.maps){activate();return}
+ state.googleLoading=true;
+ window.__fleetGoogleReady=()=>{state.googleLoading=false;activate()};
+ const script=document.createElement('script');script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&callback=__fleetGoogleReady';script.async=true;script.onerror=()=>{state.googleLoading=false;notice('Google Maps failed to load. Check API restrictions, billing and the key.',true)};document.head.appendChild(script);
+};
+$('useLeaflet').onclick=()=>{if(state.provider==='leaflet')return;state.provider='leaflet';state.googleMap=null;state.googleMarkers.clear();state.googleRoutes.clear();state.mapCentered=false;const el=$('map');el.replaceWith(el.cloneNode(false));state.map=null;state.layers=null;state.markers.clear();state.routes.clear();initializeMap();draw();notice('Default map restored.')};
+$('fetch').onclick=fetchFeed;$('sample').onclick=toggleDemo;$('missionDemo').onclick=toggleDemo;$('vehicle').onchange=e=>choose(e.target.value);$('parse').onclick=()=>{try{apply(JSON.parse($('raw').value),'pasted JSON')}catch(e){notice('Invalid or unsupported JSON: '+e.message,true)}};$('import').onclick=()=>$('file').click();$('file').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{apply(JSON.parse(await file.text()),'imported file')}catch(err){notice(err.message,true)}e.target.value=''};$('auto').onchange=e=>{clearInterval(state.timer);state.timer=null;if(e.target.checked){fetchFeed();state.timer=setInterval(fetchFeed,10000)}countHistory()};$('export').onclick=()=>{const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),history:state.history},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='starship-telemetry-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};$('clear').onclick=()=>{if(!confirm('Delete all locally collected telemetry history?'))return;state.history={};liveDisplayFixes.clear();for(const report of liveReports.values())delete report.orbit;if(!demo.running){state.vehicles.forEach(vehicle=>delete vehicle.orbit);display()}saveHistory();countHistory();notice('Local history cleared.')};initializeMap();init3D();countHistory();
+$('startVisualCapture').onclick = startVisualCapture;
+$('markAxis').onclick = startAxisMarking;
+$('stopVisualCapture').onclick = stopVisualCapture;
+$('livePreview').addEventListener('pointerdown', markStreamPoint);
+$('openMilestones').onclick = () => $('milestonePanel').showModal();
+$('openSettings').onclick = () => $('settingsPanel').showModal();
+document.querySelectorAll('[data-close]').forEach(button => {
+ button.onclick = () => $(button.dataset.close).close();
+});
+display();
+refreshMissionSchedule();
+setInterval(() => {
+ const near = missionClock.schedule?.some(m => m.paused || m.live || m.target && Math.abs(m.target-Date.now()) < 3600000);
+ if (near || !missionClock.lastCheck || Date.now()-missionClock.lastCheck >= 60000) {
+   missionClock.lastCheck=Date.now();refreshMissionSchedule();
+ }
+}, 5000);
+setInterval(() => {
+ updateMissionClock();
+ if (!demo.running && liveReports.size) updateLivePositions();
+}, 1000);
+setInterval(() => {
+ if (demo.running) return;
+ const now = Date.now();
+ for (const fix of liveDisplayFixes.values()) {
+   const correction = fix.correction ? correctionDuration : 0;
+   if ((fix.motion || fix.correction) && now - fix.received < correction + (fix.motion?.horizon ?? 0) * 1000) {
+     updateLivePositions(now);
+     break;
+   }
+ }
+}, 250);
+</script></body></html>

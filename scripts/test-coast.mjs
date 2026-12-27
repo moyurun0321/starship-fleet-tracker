@@ -1,0 +1,31 @@
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const [orbit,cast,math,raw,hud,mask,physics]=await Promise.all(['orbit.js','deck/fusion.js','deck/attitude.js','data/flight15.json','deck/hud.js','deck/glyphs.json','deck/coast.js'].map(name=>readFile(new URL('../tracker/'+name,import.meta.url),'utf8')));
+const {Orbit,Fusion,recordedShip,HUD,Cutoff}=new Function('finite','$',orbit+';'+cast+';'+math+';'+hud.replace('__DIGITS__',()=>mask)+';'+physics+';return {Orbit,Fusion,recordedShip,HUD,Cutoff}')(Number.isFinite,()=>({value:'60000'}));
+const rows=JSON.parse(raw).rows.map(([met,alt,lat,lon])=>({met,alt,lat,lon}));
+const fix=recordedShip(rows,205);
+const q={dual:true,stage:'S',seconds:205,rs:7920,rh:null,speed:1690,alt:90};
+const s=Fusion.select(q,'S',fix);
+assert.equal(s.ss,'Webcast');assert.equal(s.hs,'S42 archive');
+assert.equal(s.s,7920);assert(s.h>100&&s.h<110);
+assert.equal(Fusion.select(q,'S',{...fix,met:172}).h,null);
+assert.equal(Fusion.select(q,'S',{...fix,dual:true}).h,null);
+const api=Fusion.select(q,'S',{...fix,reference:'Live ship GPS',spd:2201,alt:104123});
+assert.equal(api.s,2201*3.6);assert.equal(api.hs,'API');
+assert(Math.abs(Math.hypot(s.fit.vz,s.fit.horizontal)-2200)<.001);
+console.log('T+205 fused',s);
+const u={lat:26,lon:-97,alt:10000},vel={horizontal:200,bearing:110,vz:300};
+const vacuum=Orbit.coast(u,vel),drag=Orbit.coast(u,vel,180,60000);
+assert(drag.peak.alt<vacuum.peak.alt&&drag.peak.alt>u.alt);
+assert(drag.points.every(p=>p.alt>=0)&&drag.impact?.alt===0);
+assert.equal(Orbit.coast({...u,stale:true},vel),null);
+assert.equal(Orbit.coast(u,{...vel,bearing:null}),null);
+assert.equal(Cutoff.burning(1159),false);assert.equal(Cutoff.burning(300),true);
+assert(Math.abs(Orbit.density(258700)-5e-11)<1e-11);
+for(const t of [18,90,205,300,470]){
+ const v=recordedShip(rows,t,0),result=Cutoff.estimate(v,t,v.velocity,'Flight 16',rows);
+ assert(result);console.log(t,result.sample.alt,result.nominal.alt,result.points.length);
+}
+const blank=new Uint8Array(1920*1080);
+assert.equal(HUD.flightNumber(blank,{x:850,y:988}),null);
+console.log('Stage isolation, velocity, gravity, atmospheric coast and source tests passed.');

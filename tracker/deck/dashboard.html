@@ -1,0 +1,94 @@
+<dialog id="desk" aria-labelledby="deskHeading">
+ <div class="dsTop">
+  <div><small class="dsEyebrow">STARSHIP FLEET</small><h2 id="deskHeading">Mission dashboard</h2></div>
+  <div class="dsTabs" role="group" aria-label="Dashboard views">
+   <button data-desk="data" aria-pressed="true">Telemetry</button><button data-desk="map">Ground track</button><button data-desk="sky">Sightings</button><button data-desk="satellites">Starlink</button><button data-desk="range">Launch sites</button><button data-desk="streams">Streams</button>
+  </div>
+  <button class="icon" data-icon="x" id="deskClose" aria-label="Close dashboard"></button>
+ </div>
+ <div class="dsContent">
+  <div id="dsControls">
+   <div class="dsBar">
+    <label>Source <select id="dsSource"></select></label>
+    <label>Compare <select id="dsCompare"></select></label>
+    <button id="dsMore" aria-expanded="false">More flights</button>
+    <label>Align at <select id="dsAnchor"><option value="lift">Liftoff</option><option value="start">First sample</option><option value="peak">Peak Q · calculated</option><option value="split">Separation</option><option value="cutoff">Ship cutoff</option><option value="entry">Entry</option><option value="landing">Landing</option></select></label>
+    <label id="dsDiffLabel"><input type="checkbox" id="dsDiff"> Difference</label>
+    <label id="dsDeltaLimit" hidden>Max offset <select id="dsTolerance"><option value="1">1 s</option><option value="5">5 s</option><option value="15">15 s</option><option value="45">45 s</option></select></label>
+    <button id="dsShare">Copy link</button>
+   </div>
+   <div id="dsExtras" class="dsBar" hidden></div>
+   <div id="dsInfo" class="dsBar"></div>
+   <div class="dsTransport">
+    <button id="dsPlay">Play</button>
+    <select id="dsRate" aria-label="Dashboard playback rate"><option>1×</option><option selected>10×</option><option>60×</option><option>600×</option><option>1200×</option></select>
+    <output id="dsClock"></output>
+    <input id="dsTime" aria-label="Synchronized mission cursor" type="range" step="0.1">
+    <select id="dsAxis" aria-label="Time display"><option>MET</option><option>UTC</option><option>Local</option><option>Pad time</option></select>
+    <select id="dsPhase" aria-label="Chart interval"><option value="all">Full flight</option><option value="ascent">Ascent</option><option value="coast">Coast</option><option value="entry">Entry</option><option value="landing">Landing</option><option value="300">5 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option><option value="21600">6 hours</option><option value="custom" disabled>Selection</option></select>
+    <button id="dsReset">Reset</button>
+   </div>
+   <div id="dsEvent" class="dsBar"></div>
+  </div>
+  <div id="dsMessage" role="status"></div>
+  <div id="dsData">
+   <div class="dsBar dsTools">
+    <div id="dsGroups" class="dsBar"></div>
+    <button id="dsEdit">Edit layout</button>
+    <select id="dsExport" aria-label="Export format"><option value="">Export…</option><option value="csv">Samples · CSV</option><option value="aligned">Aligned · CSV</option><option value="svg">Charts · SVG</option><option value="png">Charts · PNG</option><option value="pdf">Print / PDF</option><option value="video">Record charts</option></select>
+    <button id="dsImport">Import CSV</button><input id="dsFile" type="file" accept=".csv,text/csv" hidden>
+    <button id="dsCapture">Clean view</button>
+   </div>
+   <div class="dsBar" id="dsCustom" hidden>
+    <label>Horizontal <select id="dsX"></select></label><label>Vertical <select id="dsY"></select></label>
+    <button id="dsAdd">Add plot</button><button id="dsDefault">Restore layout</button>
+   </div>
+   <div id="dsStats"></div>
+   <div id="dsPlots"></div>
+   <div id="dsMeasure" class="dsBar"><button id="dsPin">Mark sample</button><span id="dsGap"></span></div>
+   <details class="explain"><summary>Sources, calculations and gaps</summary>
+    <p>Each dot is the closest available sample. Lines connect readings for legibility. A gap leaves the cursor blank. The mission timeline supplies event times, which can be planned. Comparison differences subtract the reference flight from each comparison flight at the nearest recorded times, within the selected maximum time offset. No forecast or illustrative position is added.</p>
+    <p>GPS archives come from <a href="https://stardash.live/archive" target="_blank" rel="noopener">StarDash’s public SpaceX recordings</a>. GPS speed and heading use changes in WGS84 position. A webcast uses gauge readings and available screen-derived coordinates. Long webcasts use representative samples with extra detail during ascent and landing. Archive coverage varies.</p>
+    <p>Geometry and orbital elements are calculated. Cross-range needs a published launch heading. Elements use the instantaneous inertial state, a two-body orbit and a 6,371 km reference radius. Below-surface perigee describes an intersecting orbit. Ground distance and heat integral omit missing intervals. Speed change is the derivative of scalar speed.</p>
+    <p>Atmospheric values are estimates using the <a href="https://www.pdas.com/bigtables.html" target="_blank" rel="noopener">1976 standard atmosphere</a> and Earth-relative speed without wind. Temperature, sound speed and Mach stop at the upper mesosphere. <a href="https://ntrs.nasa.gov/citations/19900016720" target="_blank" rel="noopener">Sutton–Graves heating</a> uses a 1 m reference radius below 120 km for comparison. It does not measure tile heating or surface temperature.</p>
+   </details>
+  </div>
+  <div id="dsMap" hidden><canvas aria-label="Recorded ground tracks" id="dsWorld"></canvas><div id="dsPositions" class="dsBar"></div><p>Dots show the nearest recorded positions. Drag the clock to compare tracks. Base map from Natural Earth.</p></div>
+  <div id="dsSky" hidden>
+   <div class="dsBar"><label>Observer <input id="dsPlace" placeholder="Latitude, longitude" autocomplete="off"></label><button id="dsSet">Set location</button><button id="dsGPS">Use my location</button><button id="dsForget">Clear</button>
+   <label>Min. elevation <select id="dsMin"><option>0°</option><option selected>10°</option><option>20°</option><option>30°</option></select></label><label><input type="checkbox" id="dsVisible"> Lighting permits</label></div>
+   <p id="dsSkyNote">Coordinates stay in this tab. Select a pass to inspect its peak. For future passes, use Sky view on the main map.</p>
+   <div id="dsSight"></div>
+   <details class="explain" id="dsAim"><summary>Camera guide</summary>
+    <p>Use your phone upright in portrait orientation. The guide compares the rear camera direction with the selected sample. Compass readings can drift. Camera and sensor data stay on your device. Never point the camera at the Sun.</p>
+    <button id="dsEnableCamera">Start camera and compass</button> <button id="dsDisableCamera" hidden>Stop camera</button>
+    <div id="dsLens" hidden><video muted autoplay playsinline id="dsVideo"></video><i aria-hidden="true"></i><span id="dsAimLabel"></span></div>
+    <p id="dsCameraInfo" role="status"></p>
+   </details>
+   <div id="dsPasses"></div>
+  </div>
+  <div id="dsSatellites" hidden>
+   <div class="dsBar"><label>Payloads <select id="satFlight"><option value="16">Flight 16 · 31-3</option><option value="15">Flight 15 · 31-2</option><option value="14">Flight 14 · 31-1</option></select></label><button id="satRefresh">Refresh catalog</button><button id="satSave">Download elements</button><button id="satImport">Open TLE or OMM</button><input type="file" id="satFile" accept=".txt,.tle,.json" hidden></div>
+   <p>Catalog data from <a href="https://celestrak.org/NORAD/documentation/gp-data-formats.php" target="_blank" rel="noopener">CelesTrak</a>. Average orbital height and period are derived from mean motion. The list can be incomplete and does not count deployments.</p>
+   <div id="satStatus" role="status"></div><div id="satList" class="dsScroll"></div>
+   <div class="dsPanel"><h3>Optional pass forecast</h3>
+    <p>SGP4 predictions use the selected satellite’s elements only. Enter your observing coordinates or use the location from Sightings. All calculations stay in this tab.</p>
+    <div class="dsBar"><select id="satObject" aria-label="Satellite"></select><input id="satPlace" aria-label="Satellite observer" placeholder="Latitude, longitude"><button id="satFind">Find passes · 48 h</button><label><input id="satLight" type="checkbox"> Lighting permits</label></div>
+    <div id="satResults"></div>
+   </div>
+  </div>
+  <div id="dsRange" hidden>
+   <div class="dsBar"><label>Launch site <select id="dsSite"><option value="starbase-2">Starbase Pad 2</option><option value="starbase-1">Starbase Pad 1</option><option value="lc-39a">LC-39A</option></select></label><button id="dsRefresh">Refresh weather</button><span id="dsWeatherInfo" role="status"></span></div>
+   <div id="dsWeather"></div><div id="dsNotices"></div>
+   <div class="dsPanel"><h3>Coast Guard launch notices</h3><p id="dsBulletinStatus"></p><div id="dsBulletins"></div><small>District-wide launch windows, including backups. Listings can be delayed or incomplete. Use the original notice for coordinates and legal limits.</small></div>
+   <p>Weather from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> or <a href="https://aviationweather.gov/" target="_blank" rel="noopener">NOAA airport observations</a>. Check official sources for restrictions and launch decisions.</p>
+   <div class="dsBar"><a href="https://tfr.faa.gov/" target="_blank" rel="noopener">FAA flight restrictions</a><a href="https://www.navcen.uscg.gov/broadcast-notice-to-mariners-search" target="_blank" rel="noopener">Coast Guard notices</a><a href="https://www.spacex.com/launches/" target="_blank" rel="noopener">SpaceX missions</a><a href="https://www.weather.gov/" target="_blank" rel="noopener">National Weather Service</a></div>
+  </div>
+  <div id="dsStreams" hidden>
+   <form id="dsStreamForm" class="dsBar"><input type="url" aria-label="Webcast URL" id="dsStreamURL" placeholder="YouTube or X webcast link" required><input id="dsStreamName" placeholder="Stream name" aria-label="Stream name" maxlength="48"><button>Add stream</button><button type="button" id="dsClearStreams">Clear</button></form>
+   <p>Arrange up to four streams. YouTube loads on request and X opens in its own tab. Use Webcast on the main screen for telemetry capture.</p>
+   <div id="dsStreamsGrid"></div>
+  </div>
+ </div>
+ <div class="dsBottom"><span id="dsFooter">Recorded samples</span><div class="dsBar"><label>Live delay <input id="dsDelay" type="number" min="0" max="600" value="0" step="1"> s</label><button id="dsCleanLink" hidden>Copy clean link</button><button id="dsExitClean" hidden>Exit clean view</button><button id="dsStop" hidden>Stop recording</button></div></div>
+</dialog>

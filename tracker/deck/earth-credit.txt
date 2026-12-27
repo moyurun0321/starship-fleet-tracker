@@ -1,0 +1,6 @@
+Made with Natural Earth. Land polygons at 1:50 million scale, public domain.
+https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/
+https://www.naturalearthdata.com/about/terms-of-use/
+Original GeoJSON from https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_land.geojson
+Git blob c412c52b5286ba727dcb7047ecd6080bcbeb8298
+The original features are combined into one GeoJSON MultiPolygon without changing coordinates. Coordinates are longitude and latitude in decimal degrees.

@@ -1,0 +1,15 @@
+{
+  "name": "starship-fleet-tracker",
+  "version": "3.0.22",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/validate-artifact.mjs",
+    "dev": "node scripts/preview.mjs --host 127.0.0.1",
+    "test": "node --test --test-concurrency=3 scripts/test-*.mjs"
+  },
+  "dependencies": {
+    "satellite.js": "6.0.1"
+  }
+}
